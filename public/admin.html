@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Nandos Game · Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <!-- Login -->
+  <main class="login" id="loginView" hidden>
+    <form class="card login-card" id="loginForm">
+      <p class="eyebrow">Nandos Game</p>
+      <h1>Admin</h1>
+      <label class="field"><span>Username</span>
+        <input id="user" autocomplete="username" required autofocus></label>
+      <label class="field"><span>Password</span>
+        <input id="pass" type="password" autocomplete="current-password" required></label>
+      <button class="btn btn-primary" type="submit">Log in</button>
+      <p class="err" id="loginErr" role="alert"></p>
+    </form>
+  </main>
+
+  <!-- Dashboard -->
+  <div class="shell" id="appView" hidden>
+    <header class="top">
+      <div class="brand">🍗 <b>Nandos Game</b> <span class="muted">Admin</span></div>
+      <div class="top-actions">
+        <button class="btn btn-ghost btn-sm" id="refreshBtn" title="Reload data">↻ Refresh</button>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn">Log out</button>
+      </div>
+    </header>
+
+    <section class="stats" id="stats"></section>
+
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="players" class="on">Players <span class="count" id="nPlayers">0</span></button>
+      <button role="tab" data-tab="groups">Groups <span class="count" id="nGroups">0</span></button>
+      <button role="tab" data-tab="outlets">Outlets <span class="count" id="nOutlets">0</span></button>
+      <button role="tab" data-tab="leaderboard">🏆 Leaderboard <span class="count" id="nBoard">0</span></button>
+    </nav>
+
+    <div class="toolbar" id="toolbar">
+      <input class="search" id="search" type="search" placeholder="Search…" autocomplete="off">
+    </div>
+
+    <section class="panel" data-panel="players">
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>ID</th><th>Name</th><th>Phone</th><th class="num">Groups hosted</th>
+          <th class="num">Competitive games</th><th class="num">Wins</th><th class="num">Best score</th>
+          <th class="num">3/3 Perfect</th><th>Joined</th>
+        </tr></thead>
+        <tbody id="playersBody"></tbody>
+      </table></div>
+    </section>
+
+    <section class="panel" data-panel="groups" hidden>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>ID</th><th>Group name</th><th>Host</th><th>Outlet</th><th>Competitive</th><th class="num">Average score</th><th>Created</th>
+        </tr></thead>
+        <tbody id="groupsBody"></tbody>
+      </table></div>
+    </section>
+
+    <section class="panel" data-panel="outlets" hidden>
+      <form class="card add-outlet" id="addOutletForm">
+        <label class="field grow"><span>New outlet</span>
+          <input id="newOutlet" maxlength="60" placeholder="e.g. Orchard Road" required></label>
+        <button class="btn btn-primary" type="submit">Add outlet</button>
+      </form>
+      <p class="err" id="outletErr" role="alert"></p>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>ID</th><th>Name</th><th class="num">Groups</th><th class="num">Competitive games</th><th>Added</th><th></th>
+        </tr></thead>
+        <tbody id="outletsBody"></tbody>
+      </table></div>
+    </section>
+    <section class="panel" data-panel="leaderboard" hidden>
+      <form class="card filters" id="lbFilters" onsubmit="return false">
+        <label class="field"><span>Outlet</span>
+          <select id="lbOutlet"><option value="">All outlets</option></select></label>
+        <label class="field"><span>From</span>
+          <input id="lbFrom" type="date"></label>
+        <label class="field"><span>To</span>
+          <input id="lbTo" type="date"></label>
+        <div class="presets">
+          <button type="button" class="btn btn-ghost btn-sm" data-range="today">Today</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-range="7">Last 7 days</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-range="30">Last 30 days</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-range="all">All time</button>
+        </div>
+      </form>
+      <p class="lb-summary" id="lbSummary"></p>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th class="num">Rank</th><th>Group</th><th class="num">Group score</th><th class="num">Players</th>
+          <th>Host</th><th>Outlet</th><th>Played</th>
+        </tr></thead>
+        <tbody id="boardBody"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Installed packages (Render installs its own)
+node_modules/
+
+# Local database files: test data, never upload
+db/*.db
+db/*.db-*
+
+# Secrets
+.env
+.env.*
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.claude/settings.local.json

@@ -1,0 +1,18 @@
+{
+  "name": "nandos-game",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multiplayer post-order grill timing game for restaurant tables",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/",
+    "add-outlet": "node scripts/add-outlet.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0"
+  }
+}

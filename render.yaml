@@ -1,0 +1,21 @@
+# Render Blueprint: in Render choose New → Blueprint and pick this repo.
+# It creates one free web service. Render asks you for the values marked sync: false.
+services:
+  - type: web
+    name: nandos-game
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/outlets
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TURSO_DATABASE_URL   # from Turso, starts with libsql://
+        sync: false
+      - key: TURSO_AUTH_TOKEN     # from Turso, keep secret
+        sync: false
+      - key: ADMIN_USER
+        sync: false
+      - key: ADMIN_PASS           # choose a strong password, not 123123
+        sync: false
