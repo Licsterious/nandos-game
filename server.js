@@ -29,6 +29,10 @@ const CFG = {
   centerMinMs: 4000,    // Perfect_Center range from the spec: 4.00 – 8.50
   centerMaxMs: 8500,
   penalty: 5,           // flat +5.00s for Raw / Burnt
+  earlyPenalty: 3,      // flat +3.00s for Under (let go just before the bell: a guess)
+  perfectMs: 250,       // Perfect = let go within 0.25s AFTER the bell
+  earlyMs: 500,         // up to 0.5s before the bell = Under, earlier = Raw
+  lateMs: 1000,         // more than 1s after the bell = Burnt
   lobbyDropMs: 20000,   // drop players who left the lobby
   hostHandoffMs: 10000, // pass host to someone else if host disappears
 };
@@ -63,17 +67,20 @@ function cleanPhone(s) {
 }
 const r2 = (ms) => Math.round(ms / 10) / 100; // ms -> seconds, 2dp
 
-// Scoring exactly per spec. Integer milliseconds avoid float edge cases at zone boundaries.
+// Reaction scoring: the bell rings at centerMs, and Perfect rewards letting go quickly AFTER it.
+// Letting go before the bell is a guess and always costs more than being slow.
+// Integer milliseconds avoid float edge cases at zone boundaries.
 function scoreTap(tapMs, centerMs) {
   if (tapMs == null) {
     return { stage: 'burnt', score: CFG.penalty, dev: (CFG.roundMs - centerMs) / 1000, tap: null };
   }
-  const devMs = Math.abs(tapMs - centerMs);
+  const reactMs = tapMs - centerMs;        // negative = let go before the bell
+  const devMs = Math.abs(reactMs);
   let stage, score;
-  if (tapMs < centerMs - 1000) { stage = 'raw'; score = CFG.penalty; }
-  else if (tapMs < centerMs - 500) { stage = 'under'; score = r2(devMs); }
-  else if (tapMs <= centerMs + 500) { stage = 'perfect'; score = 0; }
-  else if (tapMs <= centerMs + 1000) { stage = 'over'; score = r2(devMs); }
+  if (reactMs < -CFG.earlyMs) { stage = 'raw'; score = CFG.penalty; }
+  else if (reactMs < 0) { stage = 'under'; score = CFG.earlyPenalty; }
+  else if (reactMs <= CFG.perfectMs) { stage = 'perfect'; score = 0; }
+  else if (reactMs <= CFG.lateMs) { stage = 'over'; score = r2(reactMs); }
   else { stage = 'burnt'; score = CFG.penalty; }
   return { stage, score, dev: devMs / 1000, tap: tapMs / 1000 };
 }
@@ -446,7 +453,7 @@ async function handleAdmin(req, res, parts) {
   json(res, 404, { error: 'Not found' });
 }
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.otf': 'font/otf', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
 function serveStatic(req, res, pathname) {
   const rel = pathname === '/' ? 'index.html'
     : pathname === '/admin' || pathname === '/admin/' ? 'admin.html'

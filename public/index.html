@@ -3,175 +3,218 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#1a110d">
-  <title>Nandos Game</title>
+  <meta name="theme-color" content="#d1182f">
+  <title>Flame-Griller Trials</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/nandos-hand.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="embers" aria-hidden="true"></div>
-
   <main class="app">
+    <!-- Brand pattern strips, shown on the red screens -->
+    <div class="deco" aria-hidden="true">
+      <div class="pattern pattern-top"></div>
+      <div class="pattern pattern-bottom"></div>
+    </div>
 
-    <!-- 1. Post-order prompt -->
-    <section class="screen" data-screen="order" hidden>
-      <p class="eyebrow">Order <span id="orderIdLabel">#—</span> confirmed</p>
-      <h1 class="title">Your food's on the grill.<br><span class="hot">Fancy cooking one yourself?</span></h1>
-      <div class="chicken-hero" aria-hidden="true"></div>
-      <p class="lede">A quick game for the whole group. Take the chicken off at the perfect moment, 3 rounds, lowest score wins. Nail all 3 and you get a reward.</p>
-      <form id="hostForm" class="stack">
-        <label class="field">
-          <span>Your name</span>
-          <input id="hostName" maxlength="16" autocomplete="nickname" placeholder="e.g. Priya" required>
-        </label>
-        <label class="field">
-          <span>Phone number</span>
-          <input id="hostPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+65 9123 4567" required>
-        </label>
-        <label class="field">
-          <span>Group name</span>
-          <input id="hostGroup" maxlength="24" placeholder="e.g. Friday crew" required>
-        </label>
-        <label class="field">
-          <span>Outlet</span>
-          <select id="hostOutlet" required>
-            <option value="" disabled selected>Loading outlets…</option>
-          </select>
-        </label>
-        <button class="btn btn-primary btn-xl" type="submit">Play 🔥</button>
-      </form>
-      <p class="err" id="hostErr" role="alert"></p>
+    <!-- 1a. Start page -->
+    <section class="screen screen-red screen-start" data-screen="start" hidden>
+      <div class="corner corner-tl"></div>
+      <div class="corner corner-br"></div>
+      <span class="sprite sprite-green start-sprite-1" aria-hidden="true"></span>
+      <span class="sprite sprite-yellow start-sprite-2" aria-hidden="true"></span>
+      <div class="screen-body center-body">
+        <h1 class="tags"><span class="tag tag-xl">Flame-Griller</span><span class="tag tag-xl">Trials</span></h1>
+        <p class="sub">Can you become the next grill-master?</p>
+        <button id="startGo" class="btn btn-cream btn-xl" type="button">Start</button>
+        <button class="btn btn-small" type="button" data-howto>How to play?</button>
+      </div>
+    </section>
+
+    <!-- 1b. Login (host) -->
+    <section class="screen screen-red" data-screen="order" hidden>
+      <span class="sprite sprite-green login-sprite" aria-hidden="true"></span>
+      <div class="screen-body">
+        <h1 class="tags"><span class="tag">Login</span></h1>
+        <p class="order-id">Order <span id="orderIdLabel">#—</span></p>
+        <form id="hostForm" class="stack">
+          <label class="field">
+            <span>Nando's outlet</span>
+            <select id="hostOutlet" required>
+              <option value="" disabled selected>Loading outlets…</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Player name</span>
+            <input id="hostName" maxlength="16" autocomplete="nickname" required>
+          </label>
+          <label class="field">
+            <span>Phone number</span>
+            <input id="hostPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+60" required>
+          </label>
+          <label class="field">
+            <span>Group name</span>
+            <input id="hostGroup" maxlength="24" required>
+          </label>
+          <button class="btn btn-cream btn-lg" type="submit">Create lobby</button>
+        </form>
+        <p class="err" id="hostErr" role="alert"></p>
+      </div>
+      <div class="bottom-bar"><button class="btn btn-small" type="button" data-howto>How to play?</button></div>
     </section>
 
     <!-- Join from QR -->
-    <section class="screen" data-screen="join" hidden>
-      <p class="eyebrow"><span id="joinGroupLabel">Group game</span> · <span id="joinCodeLabel"></span></p>
-      <h1 class="title">Your mate's starting a grill-off.<br><span class="hot">Jump in!</span></h1>
-      <div class="chicken-hero" aria-hidden="true"></div>
-      <form id="joinForm" class="stack">
-        <label class="field">
-          <span>Your name</span>
-          <input id="joinName" maxlength="16" autocomplete="nickname" placeholder="e.g. Priya" required>
-        </label>
-        <label class="field">
-          <span>Phone number</span>
-          <input id="joinPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+65 9123 4567" required>
-        </label>
-        <button class="btn btn-primary btn-xl" type="submit">Join the group</button>
-      </form>
-      <p class="err" id="joinErr" role="alert"></p>
+    <section class="screen screen-red" data-screen="join" hidden>
+      <span class="sprite sprite-yellow login-sprite" aria-hidden="true"></span>
+      <div class="screen-body">
+        <p class="lobby-name"><span id="joinGroupLabel">Group</span>'s lobby</p>
+        <h1 class="tags"><span class="tag">Join lobby</span></h1>
+        <p class="order-id">Code <span id="joinCodeLabel"></span></p>
+        <form id="joinForm" class="stack">
+          <label class="field">
+            <span>Player name</span>
+            <input id="joinName" maxlength="16" autocomplete="nickname" required>
+          </label>
+          <label class="field">
+            <span>Phone number</span>
+            <input id="joinPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+60" required>
+          </label>
+          <button class="btn btn-cream btn-lg" type="submit">Join lobby</button>
+        </form>
+        <p class="err" id="joinErr" role="alert"></p>
+      </div>
+      <div class="bottom-bar"><button class="btn btn-small" type="button" data-howto>How to play?</button></div>
     </section>
 
-    <!-- 2. Lobby -->
-    <section class="screen" data-screen="lobby" hidden>
-      <p class="eyebrow"><span id="lobbyGroup"></span> · code <strong id="lobbyCode">----</strong></p>
-      <h1 class="title small">Yo, it's an <span class="hot">everybody-join</span> game!</h1>
-      <p class="lede">Get everyone in your group to scan this, then fire up the grill.</p>
-      <div class="qr-card">
-        <div id="qr" class="qr"></div>
+    <!-- 2. Lobby (host and players) -->
+    <section class="screen screen-red" data-screen="lobby" hidden>
+      <div class="screen-body" id="lobbyMain">
+        <p class="lobby-name"><span id="lobbyGroup"></span>'s lobby</p>
+        <h1 class="tags"><span class="tag tag-code" id="lobbyCode">----</span></h1>
+        <button id="qrBtn" class="btn btn-chip" type="button" hidden>Generate QR</button>
+        <ul id="lobbyPlayers" class="players"></ul>
+        <p class="count"><span id="playerCount">0</span> in the group</p>
+        <div class="modes" id="modePicker">
+          <button type="button" class="btn btn-mode btn-green" data-mode="casual">Casual mode</button>
+          <button type="button" class="btn btn-mode btn-yellow" data-mode="competitive">Leaderboard mode</button>
+          <p id="compDesc" class="mode-note"></p>
+        </div>
+        <p id="lobbyWait" class="waiting" hidden>Waiting for host<br>to start the game…</p>
+      </div>
+      <div class="screen-body qr-view" id="qrView" hidden>
+        <p class="lobby-name">QR code</p>
+        <h1 class="tags"><span class="tag">Scan to join!</span></h1>
+        <p class="lobby-name"><span id="qrHost"></span>'s lobby</p>
+        <div class="qr-card">
+          <div id="qr" class="qr"></div>
+        </div>
         <a id="joinLink" class="join-link" target="_blank" rel="noopener"></a>
       </div>
-      <h2 class="section-h">In the group <span id="playerCount" class="pill">0</span></h2>
-      <ul id="lobbyPlayers" class="players"></ul>
-      <h2 class="section-h">Game mode</h2>
-      <div class="modes" id="modePicker" role="radiogroup" aria-label="Game mode">
-        <button type="button" class="mode" data-mode="casual" role="radio">
-          <b>😎 Casual</b>
-          <span>Just for fun. Play solo or together, as many times as you like.</span>
-        </button>
-        <button type="button" class="mode" data-mode="competitive" role="radio">
-          <b>🏆 Competitive</b>
-          <span id="compDesc">One shot per group, 2+ players. Best scores have a chance to win a prize.</span>
-        </button>
-      </div>
-      <div class="actions">
-        <button id="startBtn" class="btn btn-primary btn-xl" hidden>Everyone's in, start</button>
-        <p id="lobbyWait" class="muted center" hidden>Waiting for the host to fire up the grill…</p>
+      <div class="bottom-bar">
+        <button id="qrBack" class="btn btn-small" type="button" hidden>Return to lobby</button>
+        <button id="leaveBtn" class="btn btn-small" type="button">Exit lobby</button>
       </div>
     </section>
 
-    <!-- 3. How to play -->
-    <section class="screen" data-screen="howto" hidden>
-      <p class="eyebrow">How to play</p>
-      <h1 class="title small">Take it off at the <span class="hot">perfect</span> moment</h1>
-      <ol class="rules">
-        <li><b>3 rounds.</b> Each round you can cook for up to <b>10 seconds</b>.</li>
-        <li><b>Press and hold</b> the grill to cook. You can start holding during the 3‑2‑1 countdown.</li>
-        <li>Smoke hides the chicken, so <b>listen for the ding</b> 🔔. Let go when you think it's perfectly cooked. Hold too long and it burns.</li>
-        <li>The perfect window is a <b>secret</b> and changes every round. Everyone gets the same one.</li>
-        <li>Golf scoring, so <b>lowest wins</b>:
-          <div class="legend">
-            <span class="z z-raw">Raw +5</span>
-            <span class="z z-under">Under: off by</span>
-            <span class="z z-perfect">Perfect 0</span>
-            <span class="z z-over">Over: off by</span>
-            <span class="z z-burnt">Burnt +5</span>
-          </div>
-        </li>
-        <li id="rewardRule">Get <b>Perfect in all 3</b> rounds and you unlock a reward. 🎁</li>
-      </ol>
-      <div class="actions">
-        <button id="readyBtn" class="btn btn-primary btn-xl">I'm ready</button>
-        <p id="readyStatus" class="muted center"></p>
-        <button id="skipHowtoBtn" class="btn btn-ghost" hidden>Start without waiting</button>
+    <!-- 3. How to play (before round 1) -->
+    <section class="screen screen-red" data-screen="howto" hidden>
+      <div class="screen-body">
+        <h1 class="tags"><span class="tag">How to play</span></h1>
+        <div class="card rules-card" id="rulesCard"></div>
+        <p class="card-note" id="rewardRule"></p>
+        <button id="readyBtn" class="btn btn-cream btn-lg">I'm ready</button>
+        <p id="readyStatus" class="sub"></p>
+        <button id="skipHowtoBtn" class="btn btn-small" hidden>Start without waiting</button>
       </div>
     </section>
 
-    <!-- 4 + 5. Countdown & active grill -->
-    <section class="screen screen-grill" data-screen="grill" hidden>
+    <!-- 4 + 5. Countdown & grilling -->
+    <section class="screen screen-red screen-grill" data-screen="grill" hidden>
+      <div class="corner corner-tl yellow"></div>
+      <div class="corner corner-br yellow"></div>
       <div class="grill-top">
-        <span class="pill" id="roundLabel">Round 1/3</span>
-        <span class="pill pill-dim" id="tapCount">0/0 off the grill</span>
+        <span class="chip" id="roundLabel">Round 1/3</span>
+        <span class="chip" id="tapCount">0/0 off the grill</span>
       </div>
-      <div class="grill-stage">
-        <div class="grill">
-          <div class="flames"><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="bars"></div>
-          <div class="chicken-host" id="grillChicken"></div>
-          <div class="sizzle" id="sizzle"></div>
+      <div class="grill">
+        <div class="smoke-pile" aria-hidden="true">
+          <img src="assets/smoke/smoke-1.svg" class="puff puff-1" alt="">
+          <img src="assets/smoke/smoke-2.svg" class="puff puff-2" alt="">
+          <img src="assets/smoke/smoke-3.svg" class="puff puff-3" alt="">
+          <img src="assets/smoke/smoke-2.svg" class="puff puff-4" alt="">
+          <img src="assets/smoke/smoke-1.svg" class="puff puff-5" alt="">
         </div>
-        <button id="holdBtn" class="hold-btn" aria-label="Press and hold to cook, let go to take the chicken off">Hold to cook</button>
+        <div class="grill-title">
+          <p class="tags"><span class="tag">Grilling</span><span class="tag">in progress…</span></p>
+          <p class="sub dark">pay close attention to the sound!</p>
+        </div>
+        <div class="sizzle" id="sizzle"></div>
       </div>
+      <button id="holdBtn" class="hold-btn" aria-label="Press and hold to cook, let go to take the chicken off">Hold to cook</button>
       <div class="overlay" id="countOverlay" aria-live="assertive"></div>
       <div class="locked" id="lockedPanel" hidden>
         <p class="locked-t" id="lockedTime">Off at 0.00s</p>
-        <p class="muted" id="lockedWait">Waiting for your mates…</p>
+        <p class="sub dark" id="lockedWait">Waiting for your mates…</p>
       </div>
     </section>
 
-    <!-- 6. Round reveal -->
-    <section class="screen" data-screen="reveal" hidden>
-      <p class="eyebrow" id="revealEyebrow">Round 1 result</p>
-      <h1 class="title small" id="revealTitle">The perfect moment was <span class="hot">0.00s</span></h1>
-      <div class="plate" id="plate"></div>
-      <div class="timeline" id="timeline"></div>
-      <ul id="revealList" class="results"></ul>
-      <div class="actions">
-        <div class="next-bar"><span id="nextFill"></span></div>
-        <p class="muted center" id="nextLabel">Next round starting…</p>
-        <button id="nextBtn" class="btn btn-ghost" hidden>Skip ahead</button>
+    <!-- 6. Round reveal: the smoke clears, then the verdict pops up -->
+    <section class="screen screen-scene" data-screen="reveal" hidden>
+      <div class="scene" id="scene">
+        <div class="scene-grill"></div>
+        <div class="rounds-track" id="roundsTrack"></div>
+        <img class="cloud-band cloud-top" src="assets/smoke/smoke-1.svg" alt="">
+        <img class="cloud-band cloud-top2" src="assets/smoke/smoke-3.svg" alt="">
+        <img class="scene-chicken" id="sceneChicken" alt="">
+        <img class="cloud-band cloud-bottom" src="assets/smoke/smoke-2.svg" alt="">
+        <img class="cloud-band cloud-bottom2" src="assets/smoke/smoke-1.svg" alt="">
+        <div class="cover-smoke" aria-hidden="true">
+          <img src="assets/smoke/smoke-1.svg" alt=""><img src="assets/smoke/smoke-2.svg" alt=""><img src="assets/smoke/smoke-3.svg" alt="">
+        </div>
+      </div>
+      <div class="popup-wrap" id="popupWrap">
+        <div class="popup" id="popup"></div>
+        <ul id="revealList" class="mates"></ul>
+        <div class="next">
+          <div class="next-bar"><span id="nextFill"></span></div>
+          <p class="next-label" id="nextLabel">Next round starting…</p>
+          <button id="nextBtn" class="btn btn-small" hidden>Skip ahead</button>
+        </div>
       </div>
     </section>
 
-    <!-- 7. Final podium -->
-    <section class="screen" data-screen="podium" hidden>
-      <p class="eyebrow">Final results</p>
-      <h1 class="title small" id="podiumTitle">Grill master: <span class="hot">—</span></h1>
-      <div class="podium" id="podium"></div>
-      <ol id="rankList" class="ranks"></ol>
-      <div class="group-avg" id="groupAvg" hidden>
-        <span>Group average</span>
-        <b id="groupAvgVal">0.00</b>
-      </div>      <div class="actions">
-        <button id="againBtn" class="btn btn-ghost" hidden>Play again</button>
+    <!-- 7. Group leaderboard -->
+    <section class="screen screen-red" data-screen="podium" hidden>
+      <div class="screen-body">
+        <p class="lobby-name" id="podiumGroup"></p>
+        <h1 class="tags"><span class="tag">Leaderboard</span></h1>
+        <ol id="rankList" class="ranks"></ol>
+        <div class="group-avg" id="groupAvg" hidden>
+          <span>Group average</span>
+          <b id="groupAvgVal">0.00</b>
+        </div>
+        <button id="againBtn" class="btn btn-mode btn-yellow" hidden>Play again</button>
+      </div>
+      <div class="bottom-bar"><button class="btn btn-small" type="button" id="closeBtn">Close lobby</button></div>
+    </section>
+
+    <section class="screen screen-red" data-screen="error" hidden>
+      <div class="screen-body center-body">
+        <h1 class="tags"><span class="tag" id="fatalTitle">Hmm, the grill went cold</span></h1>
+        <p class="sub" id="fatalMsg"></p>
       </div>
     </section>
 
-    <section class="screen" data-screen="error" hidden>
-      <h1 class="title small" id="fatalTitle">Hmm, the grill went cold</h1>
-      <p class="lede" id="fatalMsg"></p>    </section>
+    <!-- How to play, opened from the start and login pages -->
+    <div class="modal" id="howtoModal" hidden>
+      <div class="modal-card">
+        <h2 class="tags"><span class="tag">How to play?</span></h2>
+        <div class="card rules-card" id="rulesModal"></div>
+        <button class="btn btn-cream btn-lg" type="button" id="howtoClose">Got it</button>
+      </div>
+    </div>
   </main>
 
   <div class="toast" id="toast" hidden></div>
