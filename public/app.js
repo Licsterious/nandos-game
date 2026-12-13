@@ -1,9 +1,9 @@
 'use strict';
- 
+
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const STAGE_LABEL = { raw: 'Raw', under: 'Under', perfect: 'Perfect', over: 'Over', burnt: 'Burnt' };
- 
+
 const S = {
   code: null, token: null, id: null,
   state: null, es: null, lanUrl: null,
@@ -12,7 +12,7 @@ const S = {
   revealTimer: 0,
   qrFor: null,
 };
- 
+
 // ---------- utils ----------
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n).toFixed(2) + 's';
@@ -20,7 +20,7 @@ function show(name) {
   document.body.dataset.screen = name;
   document.querySelectorAll('.screen').forEach((el) => { el.hidden = el.dataset.screen !== name; });
 }
- 
+
 // ---------- how to play (shared by the modal and the pre-game screen) ----------
 const RULES_HTML = `<ol class="rules">
   <li><b>3 rounds.</b> Each round you can cook for up to <b>10 seconds</b>.</li>
@@ -66,7 +66,7 @@ async function api(path, body) {
   return j;
 }
 const act = (type, extra = {}) => api(`/api/rooms/${S.code}/action`, { token: S.token, type, ...extra });
- 
+
 function saveSession() {
   sessionStorage.setItem('cdc:' + S.code, JSON.stringify({ token: S.token, id: S.id }));
   history.replaceState(null, '', `/?room=${S.code}`);
@@ -78,7 +78,7 @@ function fatal(msg, title = 'Hmm, the grill went cold') {
   $('#fatalMsg').textContent = msg;
   show('error');
 }
- 
+
 // ---------- boot ----------
 function getOrderId() {
   // In production this comes from the ordering flow (Order Receipt ID / Table Session Token).
@@ -90,13 +90,13 @@ function getOrderId() {
   sessionStorage.setItem('cdc:order', id);
   return id;
 }
- 
+
 async function boot() {
   api('/api/info').then((j) => { S.lanUrl = j.lanUrl; if (S.state?.phase === 'lobby') renderLobby(S.state); }).catch(() => {});
- 
+
   const room = (params.get('room') || '').toUpperCase();
   const join = (params.get('join') || '').toUpperCase();
- 
+
   if (room) {
     const saved = JSON.parse(sessionStorage.getItem('cdc:' + room) || 'null');
     if (saved) { Object.assign(S, { code: room }, saved); return connect(); }
@@ -104,9 +104,9 @@ async function boot() {
     return bootJoin(room);
   }
   if (join) return bootJoin(join);
- 
+
   const orderId = getOrderId();
- 
+
   // One group per order: if this order already started one, don't offer the start screen again.
   try {
     const o = await api(`/api/orders/${encodeURIComponent(orderId)}`);
@@ -121,7 +121,7 @@ async function boot() {
       return fatal('Each order can only start one group, and this order has already had its game. Thanks for playing!', 'This order has already played');
     }
   } catch { /* if the check fails, the server still refuses a second group */ }
- 
+
   $('#orderIdLabel').textContent = '#' + orderId;
   show('start');
   $('#startGo').onclick = () => show('order');
@@ -142,7 +142,7 @@ async function boot() {
     btn.disabled = false;
   };
 }
- 
+
 // Host picks the outlet. ?outlet=<id> (e.g. from a table QR) preselects it.
 async function loadOutlets() {
   const sel = $('#hostOutlet');
@@ -162,7 +162,7 @@ async function loadOutlets() {
     $('#hostErr').textContent = err.message;
   }
 }
- 
+
 async function bootJoin(code) {
   $('#joinCodeLabel').textContent = code;
   show('join');
@@ -184,7 +184,7 @@ async function bootJoin(code) {
     btn.disabled = false;
   };
 }
- 
+
 function connect() {
   if (S.es) S.es.close();
   const es = new EventSource(`/api/rooms/${S.code}/stream?token=${encodeURIComponent(S.token)}`);
@@ -199,15 +199,15 @@ function connect() {
     }
   };
 }
- 
+
 // ---------- render dispatcher ----------
 function render(st) {
   const prev = S.state;
   S.state = st;
   st.receivedAt = performance.now();
-  if (st.phase !== 'round') { cancelAnimationFrame(S.raf); S.lr = null; }
+  if (st.phase !== 'round') { cancelAnimationFrame(S.raf); S.lr = null; stopSizzle(); }
   if (st.phase !== 'reveal') { clearInterval(S.revealTimer); clearTimeout(S.popupTimer); }
- 
+
   switch (st.phase) {
     case 'lobby': renderLobby(st); break;
     case 'howto': renderHowto(st); break;
@@ -216,7 +216,7 @@ function render(st) {
     case 'podium': renderPodium(st, prev); break;
   }
 }
- 
+
 // ---------- lobby ----------
 function joinUrl(code) {
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -243,7 +243,7 @@ function renderLobby(st) {
   const isHost = st.hostId === st.you;
   const online = st.players.filter((p) => p.connected).length;
   const need = st.cfg.competitiveMinPlayers;
- 
+
   // Host: tapping a mode starts the game in that mode. Players wait.
   $('#qrBtn').hidden = !isHost;
   $('#modePicker').hidden = !isHost;
@@ -289,7 +289,7 @@ async function leaveGame() {
 }
 $('#leaveBtn').onclick = leaveGame;
 $('#closeBtn').onclick = leaveGame;
- 
+
 // ---------- how to ----------
 function renderHowto(st) {
   show('howto');
@@ -309,13 +309,13 @@ function renderHowto(st) {
 }
 $('#readyBtn').onclick = () => act('ready').catch((e) => toast(e.message));
 $('#skipHowtoBtn').onclick = () => act('skipHowto').catch((e) => toast(e.message));
- 
+
 // ---------- round (countdown + active grill) ----------
 // Chicken art for each result stage (shown when the smoke clears).
 const CHICKEN_IMG = (stage) => `assets/chicken/${stage}.svg`;
 // Preload them so the reveal never waits on a download.
 for (const st of ['raw', 'under', 'perfect', 'over', 'burnt']) { const i = new Image(); i.src = CHICKEN_IMG(st); }
- 
+
 // ---------- sound: bell ding at the perfect moment ----------
 // iPhone silent switch: Safari puts Web Audio in the "ambient" category by default,
 // which the switch mutes. Asking for "playback" (iOS 17+) makes the bell ring anyway.
@@ -337,6 +337,7 @@ function audio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
   if (actx && actx.state === 'suspended') actx.resume();
+  if (actx) { loadSizzle(); loadBell(); }
   if (!navigator.audioSession && !keepAlive) {
     keepAlive = new Audio(silentWav());
     keepAlive.loop = true;
@@ -348,7 +349,7 @@ function audio() {
 // Browsers only allow sound after a user gesture: unlock on any press.
 document.addEventListener('pointerdown', audio, true);
 document.addEventListener('keydown', audio, true);
- 
+
 // Bluetooth headphones play sound late (often 150-300ms on AirPods), which would
 // count against the player. Where the browser reports it (Safari 18.4+, recent
 // Chrome), start the bell that much early so it is *heard* on time. Capped so a
@@ -358,20 +359,56 @@ function outputLagMs() {
   const s = (actx.outputLatency || 0) + (actx.baseLatency || 0);
   return Math.min(Math.max(s * 1000, 0), 400);
 }
- 
-function ding() {
+
+// The real bell: the person's bell recording, struck twice so it stands out from
+// the decoys. Scoring time is the FIRST strike; the second one is just extra.
+const BELL = {
+  url: 'assets/sounds/bell.mp3',
+  startS: 0.075,     // skip the file's silent lead-in so the strike lands on time
+  secondRingS: 0.3,  // second strike this long after the first (mid-ring; it fades out by ~1.5s)
+  volume: 1,
+};
+let bellBuf = null, bellLoading = false;
+function loadBell() {
+  if (bellBuf || bellLoading || !actx) return;
+  bellLoading = true;
+  fetch(BELL.url)
+    .then((r) => r.arrayBuffer())
+    .then((b) => new Promise((res, rej) => actx.decodeAudioData(b, res, rej)))
+    .then((buf) => { bellBuf = buf; })
+    .catch(() => { bellLoading = false; });
+}
+function realBell() {
+  const a = audio();
+  if (!a) return;
+  if (!bellBuf) return ding(); // file not loaded yet: fall back to the synth bell
+  const t = a.currentTime;
+  const out = a.createGain();
+  out.gain.value = BELL.volume;
+  out.connect(a.destination);
+  for (const at of [t, t + BELL.secondRingS]) {
+    const src = a.createBufferSource();
+    src.buffer = bellBuf;
+    src.connect(out);
+    src.start(at, BELL.startS);
+  }
+}
+
+// Synth bell: now only used for the decoys (with DECOY settings) and as a fallback.
+function ding({ volume = 0.6, pitch = 1046.5, length = 1 } = {}) {
   const a = audio();
   if (!a) return;
   const t = a.currentTime;
   const out = a.createGain();
-  out.gain.value = 0.6;
+  out.gain.value = volume;
   out.connect(a.destination);
   // A struck bell: fundamental plus inharmonic partials, each decaying on its own.
-  for (const [ratio, gain, decay] of [[1, 1, 1.8], [2.76, 0.45, 1.1], [5.4, 0.25, 0.7], [8.93, 0.12, 0.4]]) {
+  for (const [ratio, gain, d] of [[1, 1, 1.8], [2.76, 0.45, 1.1], [5.4, 0.25, 0.7], [8.93, 0.12, 0.4]]) {
+    const decay = d * length;
     const o = a.createOscillator();
     const g = a.createGain();
     o.type = 'sine';
-    o.frequency.value = 1046.5 * ratio;
+    o.frequency.value = pitch * ratio;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + 0.005);
     g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
@@ -380,14 +417,77 @@ function ding() {
     o.stop(t + decay + 0.05);
   }
 }
- 
+
+// ---------- decoy dings: softer fake bells to throw players off ----------
+// Client-only sound: the server never hears about them, so they cannot change scores.
+// Times are measured like the real bell, from when this player started cooking.
+// Each phone picks fresh random gaps every round, so nobody can learn the pattern.
+const DECOY = {
+  minGapMs: 800,     // shortest random gap (from the start of the cook, then between decoys)
+  maxGapMs: 2200,    // longest random gap
+  keepClearMs: 700,  // skip any decoy closer than this to the real bell
+  // Decoys stay the old synth bell, played once, so they sound different from the real one.
+  volume: 0.15,      // synth at full is 0.6
+  pitch: 1318.5,     // E6
+  length: 0.35,      // short single ring
+};
+// Decoys only come before the real bell, never after it.
+function decoyTimes(bellMs) {
+  const out = [];
+  const gap = () => DECOY.minGapMs + Math.random() * (DECOY.maxGapMs - DECOY.minGapMs);
+  for (let t = gap(); t < bellMs - DECOY.keepClearMs; t += gap()) out.push(t);
+  return out;
+}
+
+// ---------- grill sizzle: background loop from GO until the player lets go ----------
+// Decoded into Web Audio (not an <audio> tag) so it shares the bell's iPhone
+// silent-switch handling and loops without a gap.
+const SIZZLE = { url: 'assets/sounds/grill-sizzle.mp3', volume: 0.35, fadeS: 0.3 };
+let sizzleBuf = null, sizzleLoading = false, sizzleSrc = null, sizzleGain = null;
+function loadSizzle() {
+  if (sizzleBuf || sizzleLoading || !actx) return;
+  sizzleLoading = true;
+  fetch(SIZZLE.url)
+    .then((r) => r.arrayBuffer())
+    // Callback form: older Safari has no promise version of decodeAudioData.
+    .then((b) => new Promise((res, rej) => actx.decodeAudioData(b, res, rej)))
+    .then((buf) => { sizzleBuf = buf; })
+    .catch(() => { sizzleLoading = false; }); // try again on the next tap
+}
+function startSizzle() {
+  if (sizzleSrc || !actx || !sizzleBuf) return;
+  const t = actx.currentTime;
+  sizzleGain = actx.createGain();
+  sizzleGain.gain.setValueAtTime(0.0001, t);
+  sizzleGain.gain.exponentialRampToValueAtTime(SIZZLE.volume, t + SIZZLE.fadeS);
+  sizzleGain.connect(actx.destination);
+  sizzleSrc = actx.createBufferSource();
+  sizzleSrc.buffer = sizzleBuf;
+  sizzleSrc.loop = true;
+  // Skip the mp3's silent padding at each end so the loop has no hole.
+  sizzleSrc.loopStart = 0.06;
+  sizzleSrc.loopEnd = sizzleBuf.duration - 0.03;
+  sizzleSrc.connect(sizzleGain);
+  sizzleSrc.start(t, 0.06);
+}
+function stopSizzle() {
+  if (!sizzleSrc) return;
+  const t = actx.currentTime;
+  sizzleGain.gain.cancelScheduledValues(t);
+  sizzleGain.gain.setValueAtTime(sizzleGain.gain.value, t);
+  sizzleGain.gain.linearRampToValueAtTime(0, t + 0.25);
+  sizzleSrc.stop(t + 0.3);
+  sizzleSrc = null;
+  sizzleGain = null;
+}
+
 function renderRound(st, prev) {
   show('grill');
   const me = st.players.find((p) => p.id === st.you);
   const online = st.players.filter((p) => p.connected);
   $('#roundLabel').textContent = `Round ${st.round + 1}/${st.rounds}`;
   $('#tapCount').textContent = `${online.filter((p) => p.tapped).length}/${online.length} off the grill`;
- 
+
   if (!S.lr || S.lr.round !== st.round) {
     // Sync: phaseElapsed is measured on the server at send time, so the local
     // grill start is independent of clock skew. Hold time is measured purely locally.
@@ -397,7 +497,9 @@ function renderRound(st, prev) {
       holding: false, pressAt: null,  // finger currently down, and when it went down
       done: !!me?.tapped,             // result locked in (released, timed out or never started)
       dinged: false, buzzed: false, lastCount: null, goShown: false, label: null,
+      decoys: st.bellAt != null ? decoyTimes(st.bellAt * 1000) : [], // ms, popped as they play
     };
+    stopSizzle();
     $('#lockedPanel').hidden = true;
     $('#holdBtn').hidden = false;
     $('#holdBtn').classList.remove('holding');
@@ -408,7 +510,7 @@ function renderRound(st, prev) {
   }
   if (S.lr.done) updateWaiting(st);
 }
- 
+
 // The hold button's label is the only instruction text on the grill screen.
 function setLabel(text) {
   const lr = S.lr;
@@ -416,17 +518,17 @@ function setLabel(text) {
   lr.label = text;
   $('#holdBtn').textContent = text;
 }
- 
+
 // Cooking starts at GO if already holding, otherwise the moment the player presses.
 const cookStart = (lr) => Math.max(lr.pressAt, lr.grillStart);
- 
+
 function tick(now) {
   const lr = S.lr;
   if (!lr) return;
   const overlay = $('#countOverlay');
   const e = now - lr.grillStart;
   const { roundMs, lateStartMs } = S.state.cfg;
- 
+
   if (e < 0) {
     const n = Math.ceil(-e / 1000);
     if (lr.lastCount !== n) {
@@ -444,8 +546,9 @@ function tick(now) {
     // Smoke rolls in so nobody can judge the chicken by eye.
     if (!lr.done) $('.grill').classList.add('smoky');
   }
- 
+
   if (!lr.done && e >= 0) {
+    startSizzle(); // no-op once playing; retries each frame if the file is still loading
     if (lr.holding) {
       const cooked = now - cookStart(lr);
       $('.grill').classList.add('sizzling');
@@ -454,8 +557,13 @@ function tick(now) {
       if (S.state.bellAt != null) {
         const bellMs = S.state.bellAt * 1000;
         // Sound goes out early by the headphone lag; the buzz stays on the true moment.
-        if (!lr.dinged && cooked >= bellMs - outputLagMs()) { lr.dinged = true; ding(); }
+        if (!lr.dinged && cooked >= bellMs - outputLagMs()) { lr.dinged = true; realBell(); }
         if (!lr.buzzed && cooked >= bellMs) { lr.buzzed = true; buzz(40); }
+        // Decoys: same headphone-lag offset as the bell, no buzz, and never after the bell.
+        if (!lr.dinged && lr.decoys.length && cooked >= lr.decoys[0] - outputLagMs()) {
+          lr.decoys.shift();
+          ding(DECOY);
+        }
       }
       if (cooked >= roundMs) {
         // Held for the full 10s: Burnt. Server also treats a missing result as burnt.
@@ -472,18 +580,19 @@ function tick(now) {
   }
   S.raf = requestAnimationFrame(tick);
 }
- 
+
 function finishHold(t, how) {
   const lr = S.lr;
   lr.done = true;
   lr.holding = false;
+  stopSizzle();
   $('#holdBtn').classList.remove('holding');
   lockIn(how, t);
   buzz([30, 40, 30]);
   const payload = t == null ? null : Math.round(Math.min(t, S.state.cfg.roundMs / 1000) * 1000) / 1000;
   act('tap', { round: lr.round, t: payload }).catch((err) => toast(err.message));
 }
- 
+
 function onPress(ev) {
   const lr = S.lr;
   if (!lr || lr.done || lr.holding || S.state?.phase !== 'round') return;
@@ -505,7 +614,7 @@ function onRelease(ev) {
   }
   finishHold((at - cookStart(lr)) / 1000, 'release');
 }
- 
+
 const pad = $('#holdBtn');
 pad.addEventListener('pointerdown', (e) => {
   e.preventDefault();
@@ -528,7 +637,7 @@ document.addEventListener('keyup', (e) => {
 // Switching apps mid-hold counts as letting go.
 document.addEventListener('visibilitychange', () => { if (document.hidden) onRelease(); });
 window.addEventListener('blur', () => onRelease());
- 
+
 function lockIn(how, t) {
   const g = $('.grill');
   g.classList.remove('sizzling');
@@ -559,7 +668,7 @@ function spark() {
   setTimeout(() => b.remove(), 700);
 }
 function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch {} }
- 
+
 // ---------- reveal ----------
 // Verdict copy for each stage, from the Game screens designs.
 const POPUP = {
@@ -585,7 +694,7 @@ const POPUP = {
     <div class="tags"><span class="tag">There's no chicken</span><span class="tag">left to grill…</span></div>
     <p>seems like a couple grilling sessions are due.</p>` },
 };
- 
+
 function renderReveal(st, prev) {
   show('reveal');
   const i = st.round;
@@ -593,7 +702,7 @@ function renderReveal(st, prev) {
   const me = st.players.find((p) => p.id === st.you);
   const mineR = me?.results[i];
   const stage = mineR ? mineR.stage : 'burnt';
- 
+
   if (!prev || prev.phase !== 'reveal' || prev.round !== i) {
     // Round tracker: your chicken from each round so far, dots for rounds to come.
     $('#roundsTrack').innerHTML = Array.from({ length: st.rounds }, (_, k) => {
@@ -601,7 +710,7 @@ function renderReveal(st, prev) {
       if (k > i || !r) return '<i></i>';
       return `<img src="${CHICKEN_IMG(r.stage)}" alt="Round ${k + 1}: ${STAGE_LABEL[r.stage]}" class="${k === i ? 'now' : ''}">`;
     }).join('');
- 
+
     // 1) Smoke clears to show your chicken. 2) The verdict pops up over a blurred grill.
     const scene = $('#scene');
     const chick = $('#sceneChicken');
@@ -613,7 +722,7 @@ function renderReveal(st, prev) {
     requestAnimationFrame(() => requestAnimationFrame(() => { scene.classList.add('clear'); chick.classList.add('in'); }));
     clearTimeout(S.popupTimer);
     S.popupTimer = setTimeout(() => { scene.classList.add('blur'); $('#popupWrap').classList.add('show'); }, 3000);
- 
+
     const pop = POPUP[stage];
     const sprites = pop.sprites.map(([c, pos]) => `<span class="sprite sprite-${c} ${pos}" aria-hidden="true"></span>`).join('');
     const scoreLine = !mineR ? ''
@@ -622,7 +731,7 @@ function renderReveal(st, prev) {
     $('#popup').innerHTML = sprites + pop.html + scoreLine;
     if (stage === 'perfect') buzz([40, 60, 40, 60, 120]);
   }
- 
+
   // Everyone else's result this round, as small chips under the verdict.
   const rows = [...st.players].filter((p) => p.results[i] && st.players.length > 1)
     .sort((a, b) => a.results[i].score - b.results[i].score);
@@ -630,7 +739,7 @@ function renderReveal(st, prev) {
     const r = p.results[i];
     return `<li class="${p.id === st.you ? 'me' : ''}">${avatar(p)}${esc(p.name)} <span class="badge ${r.stage}">${STAGE_LABEL[r.stage]}</span></li>`;
   }).join('');
- 
+
   const last = i + 1 >= st.rounds;
   $('#nextLabel').textContent = last ? 'Final results coming up…' : `Round ${i + 2} starting soon…`;
   $('#nextBtn').hidden = st.hostId !== st.you;
@@ -641,7 +750,7 @@ function renderReveal(st, prev) {
   S.revealTimer = setInterval(fill, 100);
 }
 $('#nextBtn').onclick = () => act('next').catch((e) => toast(e.message));
- 
+
 // ---------- group leaderboard ----------
 function renderPodium(st) {
   show('podium');
@@ -653,15 +762,14 @@ function renderPodium(st) {
       <span class="nm">${esc(r.name)}${r.id === st.you ? ' (you)' : ''}<small>${fmt(r.total)} · ${r.perfects}/${st.rounds} perfect</small></span>
       <span class="rk">#${r.rank}</span>
     </li>`).join('');
- 
+
   $('#groupAvg').hidden = st.groupAvg == null;
   if (st.groupAvg != null) $('#groupAvgVal').textContent = fmt(st.groupAvg);
- 
+
   $('#againBtn').hidden = st.hostId !== st.you;
   $('#againBtn').textContent = st.playing === 'casual' ? 'Play again' : 'Play again (Casual)';
 }
- 
+
 $('#againBtn').onclick = () => act('again').catch((e) => toast(e.message));
- 
+
 boot();
- 

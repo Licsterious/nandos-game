@@ -1,21 +1,21 @@
 'use strict';
 // Nandos Game — multiplayer post-order grill game.
 // Zero-dependency Node server: static files + JSON API + Server-Sent Events.
- 
+
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const dbStore = require('./db');
- 
+
 // Connected once at startup (see the bottom of this file), so requiring it from tests doesn't touch the database.
 let store = null;
 const db = () => { if (!store) throw new Error('Database not connected'); return store; };
- 
+
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
- 
+
 const CFG = {
   rounds: 3,
   roundMs: 10000,       // 0.00s – 10.00s on the grill
@@ -36,18 +36,18 @@ const CFG = {
   lobbyDropMs: 20000,   // drop players who left the lobby
   hostHandoffMs: 10000, // pass host to someone else if host disappears
 };
- 
+
 // Admin login. Override with ADMIN_USER / ADMIN_PASS env vars before going live.
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS = process.env.ADMIN_PASS || '123123';
 const ADMIN_SESSION_MS = 12 * 3600e3;
 const adminSessions = new Map();  // token -> expiresAt
 const loginFails = new Map();     // ip -> { n, since }
- 
+
 const ORDER_USED = 'This order already has a group. Each order can only start one group.';
- 
+
 const rooms = new Map();          // code -> room
- 
+
 // ---------- helpers ----------
 const rid = (n = 16) => crypto.randomBytes(n).toString('hex');
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -66,7 +66,7 @@ function cleanPhone(s) {
   return /^\+?\d{8,15}$/.test(phone) ? phone : null;
 }
 const r2 = (ms) => Math.round(ms / 10) / 100; // ms -> seconds, 2dp
- 
+
 // Reaction scoring: the bell rings at centerMs, and Perfect rewards letting go quickly AFTER it.
 // Letting go before the bell is a guess and always costs more than being slow.
 // Integer milliseconds avoid float edge cases at zone boundaries.
@@ -84,13 +84,13 @@ function scoreTap(tapMs, centerMs) {
   else { stage = 'burnt'; score = CFG.penalty; }
   return { stage, score, dev: devMs / 1000, tap: tapMs / 1000 };
 }
- 
+
 function totals(p) {
   let total = 0, dev = 0, perfects = 0;
   for (const r of p.results) { total += r.score; dev += r.dev; if (r.stage === 'perfect') perfects++; }
   return { total: Math.round(total * 100) / 100, dev, perfects };
 }
- 
+
 // ---------- room lifecycle ----------
 function createRoom(orderId, groupId, outletId) {
   const room = {
@@ -117,7 +117,7 @@ function createRoom(orderId, groupId, outletId) {
   rooms.set(room.code, room);
   return room;
 }
- 
+
 function addPlayer(room, name, phone, playerId) {
   const p = {
     id: rid(4), token: rid(16), name, phone, playerId, ready: false,
@@ -128,13 +128,13 @@ function addPlayer(room, name, phone, playerId) {
   if (!room.hostId) room.hostId = p.id;
   return p;
 }
- 
+
 function findByToken(room, token) {
   for (const p of room.players.values()) if (p.token === token) return p;
   return null;
 }
 const connectedPlayers = (room) => [...room.players.values()].filter((p) => p.connected);
- 
+
 function setPhase(room, phase, ms, next) {
   clearTimeout(room.timer);
   room.phase = phase;
@@ -143,7 +143,7 @@ function setPhase(room, phase, ms, next) {
   room.timer = ms && next ? setTimeout(next, ms) : null;
   broadcast(room);
 }
- 
+
 function startGame(room) {
   room.playing = room.mode;
   room.centers = Array.from({ length: CFG.rounds }, () =>
@@ -154,14 +154,14 @@ function startGame(room) {
   for (const p of room.players.values()) { p.results = []; p.ready = false; }
   setPhase(room, 'howto', CFG.howtoMaxMs, () => startRound(room, 0));
 }
- 
+
 function startRound(room, i) {
   room.round = i;
   room.taps = new Map();
   // Hold time is measured from GO (or from a late press), so allow for the latest possible start.
   setPhase(room, 'round', CFG.countdownMs + CFG.lateStartMs + CFG.roundMs + CFG.graceMs, () => endRound(room));
 }
- 
+
 function endRound(room) {
   if (room.phase !== 'round') return;
   const C = room.centers[room.round];
@@ -172,7 +172,7 @@ function endRound(room) {
   const last = room.round + 1 >= CFG.rounds;
   setPhase(room, 'reveal', CFG.revealMs, () => (last ? finish(room) : startRound(room, room.round + 1)));
 }
- 
+
 function finish(room) {
   const list = [...room.players.values()].map((p) => ({ id: p.id, name: p.name, ...totals(p) }));
   // Golf scoring: lowest total wins; raw deviation is the silent tie-breaker.
@@ -193,7 +193,7 @@ function finish(room) {
   }
   setPhase(room, 'podium', 0, null);
 }
- 
+
 function backToLobby(room) {
   for (const [id, p] of room.players) if (!p.connected) room.players.delete(id);
   for (const p of room.players.values()) { p.results = []; p.ready = false; }
@@ -203,7 +203,7 @@ function backToLobby(room) {
   room.playing = null;
   setPhase(room, 'lobby', 0, null);
 }
- 
+
 // ---------- views (per viewer, secrets stay server-side) ----------
 function viewFor(room, viewer) {
   const done = room.phase === 'reveal' || room.phase === 'podium' ? room.round + 1 : Math.max(room.round, 0);
@@ -241,7 +241,7 @@ function viewFor(room, viewer) {
   if (room.phase === 'round') view.bellAt = room.centers[room.round] / 1000;
   return view;
 }
- 
+
 function send(room, p) {
   if (!p.conns.size) return;
   const msg = `data: ${JSON.stringify(viewFor(room, p))}\n\n`;
@@ -251,7 +251,7 @@ function broadcast(room) {
   room.lastActive = Date.now();
   for (const p of room.players.values()) send(room, p);
 }
- 
+
 // ---------- actions ----------
 async function handleAction(room, p, body) {
   const isHost = room.hostId === p.id;
@@ -331,7 +331,7 @@ async function handleAction(room, p, body) {
       return [400, 'Unknown action'];
   }
 }
- 
+
 // ---------- housekeeping ----------
 setInterval(() => {
   const now = Date.now();
@@ -354,7 +354,7 @@ setInterval(() => {
   for (const room of rooms.values())
     for (const p of room.players.values()) for (const res of p.conns) res.write(':hb\n\n');
 }, 5000).unref();
- 
+
 // ---------- HTTP ----------
 function json(res, status, obj) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -377,7 +377,7 @@ function lanAddress() {
   all.sort((a, b) => rank(a) - rank(b));
   return all[0] || 'localhost';
 }
- 
+
 // ---------- admin ----------
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
 const sameText = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));
@@ -395,13 +395,13 @@ function isAdmin(req) {
 function cleanOutletName(s) {
   return String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 60);
 }
- 
+
 async function handleAdmin(req, res, parts) {
   const route = `${req.method} ${parts[0] || ''}`;
- 
+
   // On Render (and most hosts) the site is HTTPS behind a proxy: mark the cookie HTTPS-only there.
   const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
- 
+
   if (route === 'POST login') {
     // Behind a proxy every request comes from the proxy, so use the visitor's address it passes on.
     const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress;
@@ -426,11 +426,11 @@ async function handleAdmin(req, res, parts) {
     res.setHeader('Set-Cookie', `cdc_admin=; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=0${secure}`);
     return json(res, 200, { ok: true });
   }
- 
+
   if (!isAdmin(req)) return json(res, 401, { error: 'Please log in' });
- 
+
   if (route === 'GET overview') return json(res, 200, await db().adminOverview());
- 
+
   if (route === 'POST outlets' && !parts[1]) {
     const name = cleanOutletName((await readBody(req)).name);
     if (!name) return json(res, 400, { error: 'Enter an outlet name' });
@@ -452,8 +452,8 @@ async function handleAdmin(req, res, parts) {
   }
   json(res, 404, { error: 'Not found' });
 }
- 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.otf': 'font/otf', '.woff2': 'font/woff2' };
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.otf': 'font/otf', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
 function serveStatic(req, res, pathname) {
   const rel = pathname === '/' ? 'index.html'
     : pathname === '/admin' || pathname === '/admin/' ? 'admin.html'
@@ -466,7 +466,7 @@ function serveStatic(req, res, pathname) {
     res.end(buf);
   });
 }
- 
+
 // Any error (e.g. the database being unreachable) becomes a friendly 500 instead of crashing the server.
 const server = http.createServer((req, res) => {
   route(req, res).catch((e) => {
@@ -475,32 +475,32 @@ const server = http.createServer((req, res) => {
     else res.end();
   });
 });
- 
+
 async function route(req, res) {
   const url = new URL(req.url, 'http://x');
   const parts = url.pathname.split('/').filter(Boolean); // ['api','rooms',code,...]
- 
+
   if (parts[0] !== 'api') return serveStatic(req, res, url.pathname);
- 
+
   if (req.method === 'GET' && parts[1] === 'info') {
     return json(res, 200, { lanUrl: `http://${lanAddress()}:${PORT}` });
   }
- 
+
   if (parts[1] === 'admin') return handleAdmin(req, res, parts.slice(2));
- 
+
   // GET /api/orders/:orderId → has this order already started a group? (and its live game code, if still running)
   if (req.method === 'GET' && parts[1] === 'orders' && parts[2]) {
     const orderId = String(parts[2]);
     const live = [...rooms.values()].find((r) => r.orderId === orderId);
     return json(res, 200, { used: await db().orderHasGroup(orderId), code: live ? live.code : null });
   }
- 
+
   if (req.method === 'GET' && parts[1] === 'outlets') {
     return json(res, 200, { outlets: await db().listOutlets() });
   }
- 
+
   if (parts[1] !== 'rooms') return json(res, 404, { error: 'Not found' });
- 
+
   // POST /api/rooms  {orderId, name, phone, outletId?}
   if (req.method === 'POST' && parts.length === 2) {
     const body = await readBody(req);
@@ -526,15 +526,15 @@ async function route(req, res) {
     console.log(`[db] group=${groupId} host player=${playerId} outlet=${outletId}`);
     return json(res, 200, { code: room.code, token: p.token, id: p.id });
   }
- 
+
   const room = rooms.get(String(parts[2] || '').toUpperCase());
   if (!room) return json(res, 404, { error: 'That group game has ended or the code is wrong' });
- 
+
   // GET /api/rooms/:code
   if (req.method === 'GET' && parts.length === 3) {
     return json(res, 200, { code: room.code, phase: room.phase, players: room.players.size, groupName: room.groupName });
   }
- 
+
   // POST /api/rooms/:code/join  {name}
   if (req.method === 'POST' && parts[3] === 'join') {
     const body = await readBody(req);
@@ -551,7 +551,7 @@ async function route(req, res) {
     broadcast(room);
     return json(res, 200, { code: room.code, token: p.token, id: p.id });
   }
- 
+
   // GET /api/rooms/:code/stream?token=
   if (req.method === 'GET' && parts[3] === 'stream') {
     const p = findByToken(room, url.searchParams.get('token'));
@@ -580,7 +580,7 @@ async function route(req, res) {
     });
     return;
   }
- 
+
   // POST /api/rooms/:code/action  {token, type, ...}
   if (req.method === 'POST' && parts[3] === 'action') {
     const body = await readBody(req);
@@ -589,10 +589,10 @@ async function route(req, res) {
     const [status, error] = await handleAction(room, p, body);
     return json(res, status, error ? { error } : { ok: true });
   }
- 
+
   json(res, 404, { error: 'Not found' });
 }
- 
+
 module.exports = { scoreTap, CFG };
 if (require.main === module) {
   // Connect to the database (and create tables if needed) before accepting players.
@@ -611,4 +611,3 @@ if (require.main === module) {
     process.exit(1);
   });
 }
- 
