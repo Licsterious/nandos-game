@@ -336,7 +336,18 @@ function silentWav() {
 function audio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
-  if (actx && actx.state === 'suspended') actx.resume();
+  // 'interrupted' is iOS's state after a call, Siri or locking the phone.
+  if (actx && actx.state !== 'running') {
+    const p = actx.resume();
+    if (p && p.catch) p.catch(() => {});
+    // WebKit only fully unlocks once something is played inside the tap: one silent sample.
+    try {
+      const src = actx.createBufferSource();
+      src.buffer = actx.createBuffer(1, 1, 22050);
+      src.connect(actx.destination);
+      src.start(0);
+    } catch {}
+  }
   if (actx) { loadSizzle(); loadBell(); }
   if (!navigator.audioSession && !keepAlive) {
     keepAlive = new Audio(silentWav());
@@ -346,9 +357,15 @@ function audio() {
   }
   return actx;
 }
-// Browsers only allow sound after a user gesture: unlock on any press.
-document.addEventListener('pointerdown', audio, true);
-document.addEventListener('keydown', audio, true);
+// Browsers only allow sound after a user gesture. On phones a finger going DOWN
+// does not count (pointerdown/touchstart): Safari and Chrome only accept the
+// finger coming UP (touchend/pointerup/click). Listening on pointerdown alone is
+// why the bell stayed silent on iPhones. Try on all of them; extra calls are cheap.
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+  document.addEventListener(ev, audio, { capture: true, passive: true });
+}
+// Coming back to the tab after a call or the lock screen: try to wake the audio.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && actx) audio(); });
 
 // Bluetooth headphones play sound late (often 150-300ms on AirPods), which would
 // count against the player. Where the browser reports it (Safari 18.4+, recent
@@ -365,7 +382,7 @@ function outputLagMs() {
 const BELL = {
   url: 'assets/sounds/bell.mp3',
   startS: 0.075,     // skip the file's silent lead-in so the strike lands on time
-  secondRingS: 0.3,  // second strike this long after the first (mid-ring; it fades out by ~1.5s)
+  secondRingS: 0.7,  // second strike this long after the first (mid-ring; it fades out by ~1.5s)
   volume: 1,
 };
 let bellBuf = null, bellLoading = false;
