@@ -371,3 +371,9 @@ body[data-screen="reveal"] .deco, body[data-screen="grill"] .deco { display: non
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
+
+/* Typed lobby code: big, spaced, always uppercase */
+.field input.code-input { text-transform: uppercase; letter-spacing: .3em; font-weight: 700; font-size: 22px; text-align: center; }
+.field input.code-input::placeholder { letter-spacing: normal; font-weight: 600; font-size: 16px; text-transform: none; }
+.screen-start .btn-chip { margin: -8px 0 14px; }
+.field[hidden], .order-id[hidden], .btn[hidden] { display: none; }

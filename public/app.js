@@ -67,12 +67,31 @@ async function api(path, body) {
 }
 const act = (type, extra = {}) => api(`/api/rooms/${S.code}/action`, { token: S.token, type, ...extra });
 
+// Seats are kept in localStorage (not sessionStorage) so a phone that killed the tab, or a
+// player who reopens the link, lands back in the same game instead of a dead end.
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
+  del(k) { try { localStorage.removeItem(k); } catch { /* private mode */ } },
+};
+const savedSeat = (code) => store.get('cdc:' + code);
 function saveSession() {
-  sessionStorage.setItem('cdc:' + S.code, JSON.stringify({ token: S.token, id: S.id }));
+  store.set('cdc:' + S.code, { token: S.token, id: S.id });
   history.replaceState(null, '', `/?room=${S.code}`);
 }
+function forgetSession() { store.del('cdc:' + S.code); }
+// Last name and phone used, so a dropped player can be put straight back in.
+const savedMe = () => store.get('cdc:me');
+const saveMe = (name, phone) => store.set('cdc:me', { name, phone });
+
+// Accepts "ab12", " AB 12 ", or a pasted join link.
+function cleanCode(v) {
+  const s = String(v || '').trim();
+  const m = s.match(/[?&](?:join|room)=([A-Za-z0-9]+)/);
+  return (m ? m[1] : s).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+}
 function fatal(msg, title = 'Hmm, the grill went cold') {
-  if (S.es) S.es.close();
+  stopLive();
   cancelAnimationFrame(S.raf);
   $('#fatalTitle').textContent = title;
   $('#fatalMsg').textContent = msg;
@@ -94,16 +113,20 @@ function getOrderId() {
 async function boot() {
   api('/api/info').then((j) => { S.lanUrl = j.lanUrl; if (S.state?.phase === 'lobby') renderLobby(S.state); }).catch(() => {});
 
-  const room = (params.get('room') || '').toUpperCase();
-  const join = (params.get('join') || '').toUpperCase();
+  const room = cleanCode(params.get('room'));
+  const join = cleanCode(params.get('join'));
 
   if (room) {
-    const saved = JSON.parse(sessionStorage.getItem('cdc:' + room) || 'null');
+    const saved = savedSeat(room);
     if (saved) { Object.assign(S, { code: room }, saved); return connect(); }
     history.replaceState(null, '', `/?join=${room}`);
     return bootJoin(room);
   }
-  if (join) return bootJoin(join);
+  if (join) {
+    const saved = savedSeat(join);
+    if (saved) { Object.assign(S, { code: join }, saved); history.replaceState(null, '', `/?room=${join}`); return connect(); }
+    return bootJoin(join);
+  }
 
   const orderId = getOrderId();
 
@@ -113,7 +136,7 @@ async function boot() {
     if (o.used) {
       if (o.code) {
         // The game is still running: rejoin it (host's saved session) or join as a player.
-        const saved = JSON.parse(sessionStorage.getItem('cdc:' + o.code) || 'null');
+        const saved = savedSeat(o.code);
         if (saved) { Object.assign(S, { code: o.code }, saved); history.replaceState(null, '', `/?room=${o.code}`); return connect(); }
         history.replaceState(null, '', `/?join=${o.code}`);
         return bootJoin(o.code);
@@ -125,12 +148,14 @@ async function boot() {
   $('#orderIdLabel').textContent = '#' + orderId;
   show('start');
   $('#startGo').onclick = () => show('order');
+  $('#startJoin').onclick = () => bootJoin(null);
   loadOutlets();
   $('#hostForm').onsubmit = async (e) => {
     e.preventDefault();
     $('#hostErr').textContent = '';
     const btn = e.submitter; btn.disabled = true;
     try {
+      saveMe($('#hostName').value.trim(), $('#hostPhone').value.trim());
       const r = await api('/api/rooms', {
         orderId, name: $('#hostName').value, phone: $('#hostPhone').value, groupName: $('#hostGroup').value,
         outletId: $('#hostOutlet').value,
@@ -163,42 +188,136 @@ async function loadOutlets() {
   }
 }
 
+// code = from the QR / link. null = typed in by hand (from the start page's "Join with a code").
 async function bootJoin(code) {
-  $('#joinCodeLabel').textContent = code;
+  const typed = !code;
+  $('#joinCodeField').hidden = !typed;
+  $('#joinCodeLine').hidden = typed;
+  $('#joinBack').hidden = !typed;
+  $('#joinCode').required = typed;
+  $('#joinGroupLabel').textContent = 'Group';
+  $('#joinErr').textContent = '';
+  const me = savedMe();
+  if (me) {
+    if (!$('#joinName').value) $('#joinName').value = me.name || '';
+    if (!$('#joinPhone').value) $('#joinPhone').value = me.phone || '';
+  }
   show('join');
-  try {
-    const info = await api(`/api/rooms/${code}`);
-    if (info.groupName) $('#joinGroupLabel').textContent = info.groupName;
-    if (info.phase !== 'lobby') $('#joinErr').textContent = 'This game already started. Ask the host to play again.';
-  } catch (err) { $('#joinErr').textContent = err.message; }
+  if (typed) {
+    $('#joinCode').value = '';
+    $('#joinCode').focus();
+  } else {
+    $('#joinCodeLabel').textContent = code;
+    try {
+      const info = await api(`/api/rooms/${code}`);
+      if (info.groupName) $('#joinGroupLabel').textContent = info.groupName;
+      if (info.phase !== 'lobby') $('#joinErr').textContent = 'This game already started. Ask the host to play again.';
+    } catch (err) { $('#joinErr').textContent = err.message; }
+  }
+  $('#joinBack').onclick = () => show('start');
   $('#joinForm').onsubmit = async (e) => {
     e.preventDefault();
     $('#joinErr').textContent = '';
-    const btn = e.submitter; btn.disabled = true;
+    const c = typed ? cleanCode($('#joinCode').value) : code;
+    if (typed) $('#joinCode').value = c;
+    if (c.length !== 4) { $('#joinErr').textContent = 'Lobby codes are 4 letters and numbers, like K7QP'; return; }
+    const btn = e.submitter; if (btn) btn.disabled = true;
     try {
-      const r = await api(`/api/rooms/${code}/join`, { name: $('#joinName').value, phone: $('#joinPhone').value });
+      const name = $('#joinName').value.trim(), phone = $('#joinPhone').value.trim();
+      saveMe(name, phone);
+      const r = await api(`/api/rooms/${c}/join`, { name, phone });
       Object.assign(S, { code: r.code, token: r.token, id: r.id });
       saveSession();
       connect();
     } catch (err) { $('#joinErr').textContent = err.message; }
-    btn.disabled = false;
+    if (btn) btn.disabled = false;
   };
 }
 
+// ---------- live connection ----------
+// EventSource's own retry is unreliable on phones: after the screen locks or the browser is
+// switched away, iOS Safari often leaves it stuck "connecting" forever, and if the server has
+// dropped the player it just keeps failing. So we watch the stream ourselves and reconnect.
+const LIVE = { lastMsg: 0, retryTimer: 0, tries: 0, watch: 0, checking: false };
+const STALE_MS = 15000;   // server pings every 5s; 3 missed = dead
+
+function stopLive() {
+  clearTimeout(LIVE.retryTimer);
+  clearInterval(LIVE.watch);
+  if (S.es) { S.es.onerror = null; S.es.close(); S.es = null; }
+}
+
 function connect() {
-  if (S.es) S.es.close();
+  stopLive();
   const es = new EventSource(`/api/rooms/${S.code}/stream?token=${encodeURIComponent(S.token)}`);
   S.es = es;
-  es.onmessage = (e) => { hideToast(); render(JSON.parse(e.data)); };
-  es.onerror = () => {
-    if (es.readyState === EventSource.CLOSED) {
-      sessionStorage.removeItem('cdc:' + S.code);
-      fatal('This game has ended or you were removed from it.');
-    } else {
-      toast('Reconnecting…', 0);
-    }
-  };
+  LIVE.lastMsg = Date.now();
+  const alive = () => { LIVE.lastMsg = Date.now(); LIVE.tries = 0; hideToast(); };
+  es.onopen = alive;
+  es.addEventListener('ping', alive);
+  es.onmessage = (e) => { alive(); render(JSON.parse(e.data)); };
+  es.onerror = () => { if (S.es === es) reconnectSoon(); };
+  LIVE.watch = setInterval(() => {
+    if (S.es === es && Date.now() - LIVE.lastMsg > STALE_MS) reconnectSoon();
+  }, 3000);
 }
+
+function reconnectSoon(delay) {
+  if (!S.code) return;
+  stopLive();
+  toast('Reconnecting…', 0);
+  const wait = delay ?? Math.min(1000 * 2 ** LIVE.tries, 8000);
+  LIVE.tries++;
+  LIVE.retryTimer = setTimeout(checkAndReconnect, wait);
+}
+
+async function checkAndReconnect() {
+  if (LIVE.checking || !S.code) return;
+  LIVE.checking = true;
+  try {
+    const r = await fetch(`/api/rooms/${S.code}/me?token=${encodeURIComponent(S.token)}`, { cache: 'no-store' });
+    if (r.ok) return connect();
+    const j = await r.json().catch(() => ({}));
+    if (r.status !== 404) return reconnectSoon();          // server hiccup: try again
+    if (!j.room) {                                          // whole game is gone (ended, or server restarted)
+      forgetSession();
+      return fatal('This game has ended. Ask the host to start a new one.');
+    }
+    // The game is still on but we were dropped (phone was away too long): put us straight back in.
+    forgetSession();
+    const me = savedMe();
+    if (me?.name && me?.phone) {
+      try {
+        const back = await api(`/api/rooms/${S.code}/join`, { name: me.name, phone: me.phone });
+        Object.assign(S, { token: back.token, id: back.id });
+        saveSession();
+        return connect();
+      } catch { /* fall through to the join form */ }
+    }
+    hideToast();
+    const code = S.code;
+    S.token = null;
+    history.replaceState(null, '', `/?join=${code}`);
+    bootJoin(code);
+  } catch {
+    reconnectSoon();                                        // offline: keep trying
+  } finally {
+    LIVE.checking = false;
+  }
+}
+
+// Coming back to the tab / getting signal back: don't wait for the backoff.
+function wakeUp() {
+  if (!S.code || !S.token || document.visibilityState === 'hidden') return;
+  if (!S.es || S.es.readyState !== EventSource.OPEN || Date.now() - LIVE.lastMsg > 6000) {
+    LIVE.tries = 0;
+    reconnectSoon(0);
+  }
+}
+document.addEventListener('visibilitychange', wakeUp);
+window.addEventListener('pageshow', wakeUp);
+window.addEventListener('online', wakeUp);
+window.addEventListener('focus', wakeUp);
 
 // ---------- render dispatcher ----------
 function render(st) {
@@ -282,9 +401,10 @@ for (const b of document.querySelectorAll('#modePicker [data-mode]')) {
   };
 }
 async function leaveGame() {
+  stopLive();
   try { await act('leave'); } catch { /* leaving anyway */ }
-  if (S.es) S.es.close();
-  sessionStorage.removeItem('cdc:' + S.code);
+  forgetSession();
+  S.code = null;
   fatal('Thanks for grilling with us!', 'See you next time');
 }
 $('#leaveBtn').onclick = leaveGame;

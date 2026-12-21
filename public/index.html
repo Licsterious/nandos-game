@@ -29,6 +29,7 @@
         <h1 class="tags"><span class="tag tag-xl">Flame-Griller</span><span class="tag tag-xl">Trials</span></h1>
         <p class="sub">Can you become the next grill-master?</p>
         <button id="startGo" class="btn btn-cream btn-xl" type="button">Start</button>
+        <button id="startJoin" class="btn btn-chip" type="button">Join with a code</button>
         <button class="btn btn-small" type="button" data-howto>How to play?</button>
       </div>
     </section>
@@ -65,14 +66,18 @@
       <div class="bottom-bar"><button class="btn btn-small" type="button" data-howto>How to play?</button></div>
     </section>
 
-    <!-- Join from QR -->
+    <!-- Join from QR, or by typing the lobby code -->
     <section class="screen screen-red" data-screen="join" hidden>
       <span class="sprite sprite-yellow login-sprite" aria-hidden="true"></span>
       <div class="screen-body">
         <p class="lobby-name"><span id="joinGroupLabel">Group</span>'s lobby</p>
         <h1 class="tags"><span class="tag">Join lobby</span></h1>
-        <p class="order-id">Code <span id="joinCodeLabel"></span></p>
+        <p class="order-id" id="joinCodeLine">Code <span id="joinCodeLabel"></span></p>
         <form id="joinForm" class="stack">
+          <label class="field" id="joinCodeField" hidden>
+            <span>Lobby code</span>
+            <input id="joinCode" class="code-input" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="e.g. K7QP">
+          </label>
           <label class="field">
             <span>Player name</span>
             <input id="joinName" maxlength="16" autocomplete="nickname" required>
@@ -85,7 +90,10 @@
         </form>
         <p class="err" id="joinErr" role="alert"></p>
       </div>
-      <div class="bottom-bar"><button class="btn btn-small" type="button" data-howto>How to play?</button></div>
+      <div class="bottom-bar">
+        <button id="joinBack" class="btn btn-small" type="button" hidden>Back</button>
+        <button class="btn btn-small" type="button" data-howto>How to play?</button>
+      </div>
     </section>
 
     <!-- 2. Lobby (host and players) -->
