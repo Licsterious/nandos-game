@@ -93,10 +93,20 @@ function cleanCode(v) {
 function fatal(msg, title = 'Hmm, the grill went cold') {
   stopLive();
   cancelAnimationFrame(S.raf);
+  clearTimeout(S.homeTimer);
   $('#fatalTitle').textContent = title;
   $('#fatalMsg').textContent = msg;
   show('error');
 }
+
+// Back to the start page with a fresh order (keeps ?outlet= so the outlet stays preselected).
+function goHome() {
+  clearTimeout(S.homeTimer);
+  sessionStorage.removeItem('cdc:order');
+  const outlet = params.get('outlet');
+  location.replace(outlet ? `/?outlet=${encodeURIComponent(outlet)}` : '/');
+}
+$('#homeBtn').onclick = goHome;
 
 // ---------- boot ----------
 function getOrderId() {
@@ -406,6 +416,7 @@ async function leaveGame() {
   forgetSession();
   S.code = null;
   fatal('Thanks for grilling with us!', 'See you next time');
+  S.homeTimer = setTimeout(goHome, 3000);   // show the goodbye briefly, then back to the main page
 }
 $('#leaveBtn').onclick = leaveGame;
 $('#closeBtn').onclick = leaveGame;
