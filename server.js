@@ -33,7 +33,7 @@ const CFG = {
   perfectMs: 250,       // Perfect = let go within 0.25s AFTER the bell
   earlyMs: 500,         // up to 0.5s before the bell = Under, earlier = Raw
   lateMs: 1000,         // more than 1s after the bell = Burnt
-  lobbyDropMs: 20000,   // drop players who left the lobby
+  lobbyDropMs: 60000,   // drop players who left the lobby (long enough to survive a phone lock or app switch)
   hostHandoffMs: 10000, // pass host to someone else if host disappears
 };
 
@@ -352,7 +352,7 @@ setInterval(() => {
     if (idle || now - room.createdAt > 3 * 3600e3) { clearTimeout(room.timer); rooms.delete(code); }
   }
   for (const room of rooms.values())
-    for (const p of room.players.values()) for (const res of p.conns) res.write(':hb\n\n');
+    for (const p of room.players.values()) for (const res of p.conns) res.write('event: ping\ndata: 1\n\n');
 }, 5000).unref();
 
 // ---------- HTTP ----------
@@ -542,14 +542,30 @@ async function route(req, res) {
     const phone = cleanPhone(body.phone);
     if (!name) return json(res, 400, { error: 'Enter your name' });
     if (!phone) return json(res, 400, { error: 'Enter a valid phone number' });
+    // Same phone number as someone already in the game: that's them coming back (closed tab,
+    // new browser, phone killed the page). Give them their seat back instead of refusing.
+    const back = [...room.players.values()].find((x) => x.phone === phone);
+    if (back) {
+      back.name = name;
+      console.log(`[db] group=${room.groupId} rejoined player=${back.playerId}`);
+      broadcast(room);
+      return json(res, 200, { code: room.code, token: back.token, id: back.id });
+    }
     if (room.phase !== 'lobby') return json(res, 409, { error: 'This game already started — ask the host to play again' });
     if (room.players.size >= CFG.maxPlayers) return json(res, 409, { error: 'This group is full' });
-    if ([...room.players.values()].some((x) => x.phone === phone)) return json(res, 409, { error: 'That phone number is already in this game' });
     const playerId = await db().savePlayer(phone, name);
     const p = addPlayer(room, name, phone, playerId);
     console.log(`[db] group=${room.groupId} joined player=${playerId}`);
     broadcast(room);
     return json(res, 200, { code: room.code, token: p.token, id: p.id });
+  }
+
+  // GET /api/rooms/:code/me?token= → is this token still a player here? (lets a phone tell
+  // "network blip, retry" apart from "you were dropped" before it reopens the live stream)
+  if (req.method === 'GET' && parts[3] === 'me') {
+    const p = findByToken(room, url.searchParams.get('token'));
+    if (!p) return json(res, 404, { error: 'Not in this game', room: true, phase: room.phase });
+    return json(res, 200, { ok: true, phase: room.phase });
   }
 
   // GET /api/rooms/:code/stream?token=
