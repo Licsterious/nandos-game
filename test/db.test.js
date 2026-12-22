@@ -110,5 +110,13 @@ test('leaderboard shows a returning group once, with its best score', async () =
   assert.deepEqual(await board(), [[pals, 'Peri Pals', 1.1], [rival, 'Rivals', 2], [same, 'Peri Pals', 3]]);
   assert.ok(bestPerTeam(await s.leaderboard()).every((g) => !('team' in g)));
   assert.equal((await s.adminOverview()).groups.length, 5, 'every game is still saved');
+
+  // Renaming one visit renames that group's other visits too, and nobody else's
+  assert.equal((await s.renameGroup(pals, 'Nice Name')).length, 3);
+  assert.deepEqual(await board(), [[pals, 'Nice Name', 1.1], [rival, 'Rivals', 2], [same, 'Peri Pals', 3]]);
+  assert.deepEqual(await s.renameGroup(999, 'Nobody'), []);
+  assert.equal(await s.renamePlayer(host, 'Dee'), true);
+  assert.equal((await s.adminOverview()).players.find((p) => p.player_id === host).name, 'Dee');
+  assert.equal(await s.renamePlayer(999, 'Nobody'), false);
   s.close();
 });

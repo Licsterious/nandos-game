@@ -96,6 +96,9 @@ tbody tr:hover td { background: #ffffff06; }
 .grow { flex: 1; min-width: 220px; }
 .row-actions { display: flex; gap: 6px; justify-content: flex-end; }
 .cell-input { padding: 7px 10px; width: min(280px, 100%); }
+.rename { display: flex; align-items: center; gap: 10px; }
+.rename .cell-input { width: 190px; }
+.btn-xs { padding: 3px 9px; font-size: 12px; border-radius: 8px; }
 
 /* leaderboard */
 .field select {

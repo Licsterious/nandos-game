@@ -99,7 +99,7 @@ npm run add-outlet -- "Outlet name"
 
 ## Admin page
 
-`/admin`: players, groups, outlets (add, rename, delete) and a leaderboard of competitive games (filter by outlet and dates).
+`/admin`: players and groups (rename), outlets (add, rename, delete) and a leaderboard of competitive games (filter by outlet and dates).
 
 `/leaderboard`: public live ranking of groups by competitive average (lowest wins), for one outlet or all, and for all time, today, this week (Monday to Sunday), the last 7 or 30 days, or a chosen date range. A group that comes back with a new order (same host phone number and group name) is shown once, with its best score. After a competitive game, the results screen has a "Hall of Flames" button that opens it for the group's outlet and this week, with the group's own place at the bottom. Updates by itself when a group finishes a competitive game.
 

@@ -61,6 +61,9 @@ function newCode() {
 function cleanName(s) {
   return String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 16);
 }
+function cleanGroupName(s) {
+  return String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 24);
+}
 function cleanPhone(s) {
   const phone = String(s || '').replace(/[\s\-()]/g, '');
   return /^\+?\d{8,15}$/.test(phone) ? phone : null;
@@ -475,6 +478,31 @@ async function handleAdmin(req, res, parts) {
     boardChanged();
     return json(res, 200, { ok: true });
   }
+  // Renames also reach games being played right now.
+  if (route === 'POST players' && parts[1]) {
+    const id = Number(parts[1]);
+    const name = cleanName((await readBody(req)).name);
+    if (!name) return json(res, 400, { error: 'Enter a player name' });
+    if (!Number.isInteger(id) || !(await db().renamePlayer(id, name))) return json(res, 404, { error: 'Player not found' });
+    for (const room of rooms.values()) {
+      const p = [...room.players.values()].find((x) => x.playerId === id);
+      if (!p) continue;
+      p.name = name;
+      for (const r of room.ranking || []) if (r.id === p.id) r.name = name;
+      broadcast(room);
+    }
+    return json(res, 200, { ok: true });
+  }
+  if (route === 'POST groups' && parts[1]) {
+    const id = Number(parts[1]);
+    const name = cleanGroupName((await readBody(req)).name);
+    if (!name) return json(res, 400, { error: 'Enter a group name' });
+    const ids = Number.isInteger(id) ? await db().renameGroup(id, name) : [];
+    if (!ids.length) return json(res, 404, { error: 'Group not found' });
+    for (const room of rooms.values()) if (ids.includes(room.groupId)) { room.groupName = name; broadcast(room); }
+    boardChanged();
+    return json(res, 200, { renamed: ids.length });
+  }
   json(res, 404, { error: 'Not found' });
 }
 
@@ -578,7 +606,7 @@ async function route(req, res) {
     const outletId = Number(body.outletId);
     if (body.outletId == null || body.outletId === '') return json(res, 400, { error: 'Choose your outlet' });
     if (!Number.isInteger(outletId) || !(await db().getOutlet(outletId))) return json(res, 400, { error: 'Unknown outlet' });
-    const groupName = String(body.groupName || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 24);
+    const groupName = cleanGroupName(body.groupName);
     if (!groupName) return json(res, 400, { error: 'Enter a group name' });
     if (await db().orderHasGroup(orderId)) return json(res, 409, { error: ORDER_USED });
     const playerId = await db().savePlayer(phone, name);

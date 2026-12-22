@@ -28,6 +28,9 @@ const rowsOf = (rs) => rs.rows.map((r) => Object.fromEntries(rs.columns.map((c, 
 const firstOf = (rs) => rowsOf(rs)[0] || null;
 const isUniqueError = (e, col) => new RegExp(`UNIQUE constraint failed: ${col.replace('.', '\\.')}`).test(String(e && e.message));
 
+// Group names that count as the same: capitals and extra spaces don't matter.
+const sameName = (name) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+
 /**
  * Keeps one leaderboard entry per returning group: its best score.
  * @param {object[]} entries from leaderboard(), best first, so the first one seen for a team is its best
@@ -84,6 +87,20 @@ async function open(target) {
         if (!isUniqueError(e, 'players.phone')) throw e;
         return api.savePlayer(phone, name); // same phone registered at the same moment: use that row
       }
+    },
+
+    renamePlayer: async (id, name) => (await run('UPDATE players SET name = ? WHERE player_id = ?', [name, id])).rowsAffected === 1,
+
+    // Renames the group and the same group's other visits (same host, same name), so the leaderboard
+    // still sees them as one. Returns the ids renamed; empty if there's no such group.
+    async renameGroup(id, name) {
+      const all = rowsOf(await run(
+        'SELECT group_id, name FROM game_groups WHERE host_player_id = (SELECT host_player_id FROM game_groups WHERE group_id = ?)', [id]));
+      const old = all.find((g) => g.group_id === id);
+      if (!old) return [];
+      const ids = old.name ? all.filter((g) => g.name && sameName(g.name) === sameName(old.name)).map((g) => g.group_id) : [id];
+      await run(`UPDATE game_groups SET name = ? WHERE group_id IN (${ids.map(() => '?').join(',')})`, [name, ...ids]);
+      return ids;
     },
 
     // Deleted outlets can't be picked for new games.
@@ -147,7 +164,7 @@ async function open(target) {
        FROM game_groups g LEFT JOIN outlets o ON o.outlet_id = g.outlet_id
        WHERE g.competitive_avg_score IS NOT NULL
        ORDER BY g.competitive_avg_score, g.competitive_played_at, g.group_id`));
-      const teamOf = (g) => (g.name ? `${g.host_player_id}:${g.name.trim().replace(/\s+/g, ' ').toLowerCase()}` : `#${g.group_id}`);
+      const teamOf = (g) => (g.name ? `${g.host_player_id}:${sameName(g.name)}` : `#${g.group_id}`);
       const firstId = new Map();
       for (const g of rows) firstId.set(teamOf(g), Math.min(g.group_id, firstId.get(teamOf(g)) ?? Infinity));
       return rows.map((g) => ({

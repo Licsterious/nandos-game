@@ -14,7 +14,7 @@ const when = (s) => {
 
 let data = { players: [], groups: [], outlets: [] };
 let tab = 'players';
-let editing = null;  // outlet id being renamed
+let editing = null;  // id being renamed in the open tab (player, group or outlet)
 let deleting = null; // outlet id waiting for delete confirmation
 
 async function api(path, body) {
@@ -65,6 +65,7 @@ $('#refreshBtn').onclick = () => load().then(() => toast('Up to date')).catch((e
 for (const b of document.querySelectorAll('.tabs button')) {
   b.onclick = () => {
     tab = b.dataset.tab;
+    editing = deleting = null;
     document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
     document.querySelectorAll('.panel').forEach((p) => (p.hidden = p.dataset.panel !== tab));
     $('#search').placeholder = { players: 'Search name or phone…', groups: 'Search group name, host or outlet…', outlets: 'Search outlets…' }[tab] || '';
@@ -183,12 +184,31 @@ for (const id of ['#lbOutlet', '#lbFrom', '#lbTo']) $(id).onchange = () => rende
 
 const emptyRow = (cols, msg) => `<tr class="empty"><td colspan="${cols}">${msg}</td></tr>`;
 
+// Name with a Rename button, or the box to type a new one.
+function nameCell(id, name, max) {
+  return editing === id
+    ? `<div class="rename"><input class="cell-input rename-input" maxlength="${max}" value="${esc(name)}" aria-label="New name">
+        <button class="btn btn-primary btn-sm" data-save="${id}">Save</button>
+        <button class="btn btn-ghost btn-sm" data-cancel>Cancel</button></div>`
+    : `<div class="rename"><b>${name ? esc(name) : dash}</b><button class="btn btn-ghost btn-xs" data-edit="${id}">Rename</button></div>`;
+}
+const renameInput = () => $('.panel:not([hidden]) .rename-input');
+function focusRename() {
+  const input = renameInput();
+  if (!input) return;
+  input.focus(); input.select();
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') saveRename(editing);
+    if (e.key === 'Escape') { editing = null; render(); }
+  };
+}
+
 function renderPlayers() {
   const rows = data.players.filter((p) => matches(p.name, p.phone, p.player_id));
   $('#playersBody').innerHTML = rows.length ? rows.map((p) => `
     <tr>
       <td class="id">${p.player_id}</td>
-      <td>${esc(p.name) || dash}</td>
+      <td>${nameCell(p.player_id, p.name, 16)}</td>
       <td>${esc(p.phone)}</td>
       <td class="num">${p.groups_hosted}</td>
       <td class="num">${p.competitive_games}</td>
@@ -197,6 +217,7 @@ function renderPlayers() {
       <td class="num">${p.perfect_games || 0}</td>
       <td>${when(p.created_at)}</td>
     </tr>`).join('') : emptyRow(9, data.players.length ? 'No players match your search.' : 'No players yet.');
+  focusRename();
 }
 
 function renderGroups() {
@@ -204,7 +225,7 @@ function renderGroups() {
   $('#groupsBody').innerHTML = rows.length ? rows.map((g) => `
     <tr>
       <td class="id">${g.group_id}</td>
-      <td><b>${g.name ? esc(g.name) : dash}</b></td>
+      <td>${nameCell(g.group_id, g.name, 24)}</td>
       <td>${esc(g.host_name) || dash}<span class="sub">#${g.host_player_id} · ${esc(g.host_phone)}</span></td>
       <td>${g.outlet_name ? esc(g.outlet_name) : dash}</td>
       <td>${g.competitive_played
@@ -215,6 +236,7 @@ function renderGroups() {
         : (g.competitive_played ? '<span class="muted">Not finished</span>' : dash)}</td>
       <td>${when(g.created_at)}</td>
     </tr>`).join('') : emptyRow(7, data.groups.length ? 'No groups match your search.' : 'No groups yet.');
+  focusRename();
 }
 
 function renderOutlets() {
@@ -236,7 +258,7 @@ function renderOutlets() {
     </tr>` : editing === o.outlet_id ? `
     <tr>
       <td class="id">${o.outlet_id}</td>
-      <td colspan="4"><input class="cell-input" id="renameInput" maxlength="60" value="${esc(o.name)}"></td>
+      <td colspan="4"><input class="cell-input rename-input" maxlength="60" value="${esc(o.name)}"></td>
       <td><div class="row-actions">
         <button class="btn btn-primary btn-sm" data-save="${o.outlet_id}">Save</button>
         <button class="btn btn-ghost btn-sm" data-cancel>Cancel</button>
@@ -254,17 +276,10 @@ function renderOutlets() {
       </div></td>
     </tr>`).join('') : emptyRow(6, active.length ? 'No outlets match your search.' : 'No outlets yet. Add one above.');
 
-  const input = $('#renameInput');
-  if (input) {
-    input.focus(); input.select();
-    input.onkeydown = (e) => {
-      if (e.key === 'Enter') saveRename(editing);
-      if (e.key === 'Escape') { editing = null; render(); }
-    };
-  }
+  focusRename();
 }
 
-$('#outletsBody').onclick = (e) => {
+$('#playersBody').onclick = $('#groupsBody').onclick = $('#outletsBody').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.edit) { editing = Number(b.dataset.edit); deleting = null; render(); }
   if (b.dataset.save) saveRename(Number(b.dataset.save));
@@ -285,13 +300,14 @@ async function confirmDelete(id, btn) {
 }
 
 async function saveRename(id) {
-  const name = $('#renameInput').value.trim();
-  if (!name) return toast('Enter an outlet name');
+  const what = { players: 'player', groups: 'group', outlets: 'outlet' }[tab];
+  const name = renameInput().value.trim();
+  if (!name) return toast(`Enter ${what === 'outlet' ? 'an' : 'a'} ${what} name`);
   try {
-    await api('outlets/' + id, { name });
+    const { renamed } = await api(`${tab}/${id}`, { name });
     editing = null;
     await load();
-    toast('Outlet renamed');
+    toast(renamed > 1 ? `Group renamed in all ${renamed} of its games` : `${what[0].toUpperCase()}${what.slice(1)} renamed`);
   } catch (err) { toast(err.message); }
 }
 
