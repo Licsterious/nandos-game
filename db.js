@@ -28,6 +28,15 @@ const rowsOf = (rs) => rs.rows.map((r) => Object.fromEntries(rs.columns.map((c, 
 const firstOf = (rs) => rowsOf(rs)[0] || null;
 const isUniqueError = (e, col) => new RegExp(`UNIQUE constraint failed: ${col.replace('.', '\\.')}`).test(String(e && e.message));
 
+/**
+ * Keeps one leaderboard entry per returning group: its best score.
+ * @param {object[]} entries from leaderboard(), best first, so the first one seen for a team is its best
+ */
+function bestPerTeam(entries) {
+  const seen = new Set();
+  return entries.filter((e) => !seen.has(e.team) && seen.add(e.team)).map(({ team, groupId, playedAt, ...shown }) => shown);
+}
+
 async function migrate(c) {
   await c.executeMultiple(fs.readFileSync(path.join(__dirname, 'db', 'schema.sql'), 'utf8'));
   // Older databases: add columns that were introduced after the table was first created.
@@ -128,6 +137,25 @@ async function open(target) {
       ], 'write');
     },
 
+    // Public leaderboard: every finished competitive game, best (lowest) average first.
+    // Ties go to whoever played first. No player names or phone numbers.
+    // Each order makes a new group, so games by the same host (= same phone) under the same group name
+    // share a `team`, and the id of their first game. Pass the list through bestPerTeam() to show each once.
+    async leaderboard() {
+      const rows = rowsOf(await run(
+        `SELECT g.group_id, g.host_player_id, g.name, g.outlet_id, o.name AS outlet_name, g.competitive_avg_score AS score, g.competitive_played_at
+       FROM game_groups g LEFT JOIN outlets o ON o.outlet_id = g.outlet_id
+       WHERE g.competitive_avg_score IS NOT NULL
+       ORDER BY g.competitive_avg_score, g.competitive_played_at, g.group_id`));
+      const teamOf = (g) => (g.name ? `${g.host_player_id}:${g.name.trim().replace(/\s+/g, ' ').toLowerCase()}` : `#${g.group_id}`);
+      const firstId = new Map();
+      for (const g of rows) firstId.set(teamOf(g), Math.min(g.group_id, firstId.get(teamOf(g)) ?? Infinity));
+      return rows.map((g) => ({
+        id: firstId.get(teamOf(g)), groupId: g.group_id, team: teamOf(g), name: g.name || 'Group', outletId: g.outlet_id, outlet: g.outlet_name, score: g.score,
+        playedAt: g.competitive_played_at, // UTC, "YYYY-MM-DD HH:MM:SS"
+      }));
+    },
+
     // Everything the admin page shows, in one go.
     async adminOverview() {
       const [players, groups, scores, outlets] = await c.batch([
@@ -172,4 +200,4 @@ async function open(target) {
   return api;
 }
 
-module.exports = { open, describe };
+module.exports = { open, describe, bestPerTeam };

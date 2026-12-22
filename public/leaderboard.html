@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#d1182f">
+  <title>Hall of Flames · Flame-Griller Trials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/leaderboard.css">
+</head>
+<body data-screen="pick">
+  <main class="app">
+    <div class="deco" aria-hidden="true">
+      <div class="pattern pattern-top"></div>
+      <div class="pattern pattern-bottom"></div>
+    </div>
+
+    <!-- 1. Choose an outlet and dates -->
+    <section class="screen screen-red" data-screen="pick" hidden>
+      <div class="screen-body">
+        <h1 class="tags pick-title"><span class="tag">Hall of Flames</span></h1>
+        <form id="pickForm" class="stack">
+          <label class="field">
+            <span>Nando's outlet</span>
+            <select id="outlet" required>
+              <option value="" disabled selected>Loading outlets…</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Dates</span>
+            <select id="dates">
+              <option value="all">All time</option>
+              <option value="1">Today</option>
+              <option value="week">This week (Mon–Sun)</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+              <option value="custom">Choose dates…</option>
+            </select>
+          </label>
+          <div class="date-range" id="dateRange" hidden>
+            <label class="field"><span>From</span><input id="from" type="date"></label>
+            <label class="field"><span>To</span><input id="to" type="date"></label>
+          </div>
+          <button class="btn btn-cream btn-lg" type="submit">View leaderboard</button>
+        </form>
+        <p class="err" id="pickErr" role="alert"></p>
+      </div>
+    </section>
+
+    <!-- 2. Live leaderboard -->
+    <section class="screen" data-screen="board" hidden>
+      <div class="screen-body board-body">
+        <h1 class="tags"><span class="tag board-title">Hall of Flames</span></h1>
+        <p class="board-sub"><b id="boardOutlet"></b><span id="boardNote"></span></p>
+        <div class="board">
+          <ol id="boardList" class="board-list"></ol>
+          <span class="sprite sprite-green board-green" id="spGreen" aria-hidden="true" hidden></span>
+          <span class="sprite sprite-yellow board-yellow" id="spYellow" aria-hidden="true" hidden></span>
+        </div>
+        <p class="board-empty" id="boardEmpty" hidden></p>
+      </div>
+      <div class="your-rank" id="yourRank" hidden></div>
+      <div class="bottom-bar"><button class="btn btn-small" type="button" id="boardBack">Change outlet or dates</button></div>
+    </section>
+  </main>
+  <script src="/leaderboard.js"></script>
+</body>
+</html>

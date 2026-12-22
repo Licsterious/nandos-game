@@ -63,7 +63,10 @@
         </form>
         <p class="err" id="hostErr" role="alert"></p>
       </div>
-      <div class="bottom-bar"><button class="btn btn-small" type="button" data-howto>How to play?</button></div>
+      <div class="bottom-bar">
+        <button id="orderBack" class="btn btn-small" type="button">Back</button>
+        <button class="btn btn-small" type="button" data-howto>How to play?</button>
+      </div>
     </section>
 
     <!-- Join from QR, or by typing the lobby code -->
@@ -204,6 +207,7 @@
           <b id="groupAvgVal">0.00</b>
         </div>
         <button id="againBtn" class="btn btn-mode btn-yellow" hidden>Play again</button>
+        <button id="hallBtn" class="btn btn-mode btn-hall" type="button" hidden>Hall of Flames</button>
       </div>
       <div class="bottom-bar"><button class="btn btn-small" type="button" id="closeBtn">Close lobby</button></div>
     </section>
@@ -214,6 +218,9 @@
         <p class="sub" id="fatalMsg"></p>
       </div>
     </section>
+
+    <!-- Live leaderboard over the results. The game stays connected underneath. -->
+    <div class="hall" id="hall" hidden></div>
 
     <!-- How to play, opened from the start and login pages -->
     <div class="modal" id="howtoModal" hidden>

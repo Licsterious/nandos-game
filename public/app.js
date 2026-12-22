@@ -17,6 +17,7 @@ const S = {
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n).toFixed(2) + 's';
 function show(name) {
+  if (name !== 'podium') closeHall(); // e.g. the host started another game
   document.body.dataset.screen = name;
   document.querySelectorAll('.screen').forEach((el) => { el.hidden = el.dataset.screen !== name; });
 }
@@ -148,6 +149,7 @@ async function boot() {
   $('#orderIdLabel').textContent = '#' + orderId;
   show('start');
   $('#startGo').onclick = () => show('order');
+  $('#orderBack').onclick = () => show('start');
   $('#startJoin').onclick = () => bootJoin(null);
   loadOutlets();
   $('#hostForm').onsubmit = async (e) => {
@@ -905,7 +907,27 @@ function renderPodium(st) {
 
   $('#againBtn').hidden = st.hostId !== st.you;
   $('#againBtn').textContent = st.playing === 'casual' ? 'Play again' : 'Play again (Casual)';
+  $('#hallBtn').hidden = !st.hall;
 }
+
+// ---------- Hall of Flames (after a competitive game) ----------
+// The leaderboard page in a frame, so the live game connection isn't dropped while looking at it.
+function openHall() {
+  const { outletId, groupId } = S.state.hall;
+  const frame = document.createElement('iframe');
+  frame.title = 'Hall of Flames';
+  frame.src = `/leaderboard?outlet=${outletId}&dates=week&group=${groupId}`;
+  $('#hall').replaceChildren(frame);
+  $('#hall').hidden = false;
+}
+function closeHall() {
+  $('#hall').hidden = true;
+  $('#hall').replaceChildren(); // also ends the leaderboard's own live connection
+}
+$('#hallBtn').onclick = openHall;
+window.addEventListener('message', (e) => {
+  if (e.origin === location.origin && e.data === 'hall:close') closeHall();
+});
 
 $('#againBtn').onclick = () => act('again').catch((e) => toast(e.message));
 

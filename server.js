@@ -188,6 +188,7 @@ function finish(room) {
     const { groupId, groupAvg } = room;
     const save = () => db().saveScores(groupId, rows, groupAvg);
     save().catch(() => new Promise((ok) => setTimeout(ok, 2000)).then(save))
+      .then(boardChanged)
       .then(() => console.log(`[db] group=${groupId} competitive scores saved (${rows.length} players, avg ${groupAvg})`))
       .catch((e) => console.error(`[db] group=${groupId} saving scores failed:`, e.message));
   }
@@ -235,6 +236,8 @@ function viewFor(room, viewer) {
     }),
     ranking: room.ranking,
     groupAvg: room.phase === 'podium' ? room.groupAvg : undefined,
+    // For the Hall of Flames button after a competitive game.
+    hall: room.phase === 'podium' && room.playing === 'competitive' ? { outletId: room.outletId, groupId: room.groupId } : undefined,
   };
   // The bell rings at the bullseye, so this round's target goes to phones when the round starts
   // (the client schedules the ding from its own hold timer). Later rounds stay secret.
@@ -250,6 +253,25 @@ function send(room, p) {
 function broadcast(room) {
   room.lastActive = Date.now();
   for (const p of room.players.values()) send(room, p);
+}
+
+// ---------- live leaderboard ----------
+// The ranking is kept in memory and only re-read from the database after something changes,
+// so the number of people watching makes no difference to database usage.
+const BOARD_ROWS = 50;
+const boardViewers = new Set(); // open leaderboard pages
+let board = null;               // Promise of the full ranking, or null when it needs re-reading
+function getBoard() {
+  if (!board) {
+    const p = db().leaderboard();
+    board = p;
+    p.catch(() => { if (board === p) board = null; });
+  }
+  return board;
+}
+function boardChanged() {
+  board = null;
+  for (const res of boardViewers) res.write('event: changed\ndata: 1\n\n');
 }
 
 // ---------- actions ----------
@@ -353,6 +375,7 @@ setInterval(() => {
   }
   for (const room of rooms.values())
     for (const p of room.players.values()) for (const res of p.conns) res.write('event: ping\ndata: 1\n\n');
+  for (const res of boardViewers) res.write(': ping\n\n');
 }, 5000).unref();
 
 // ---------- HTTP ----------
@@ -441,6 +464,7 @@ async function handleAdmin(req, res, parts) {
     const result = Number.isInteger(id) ? await db().deleteOutlet(id) : null;
     if (!result) return json(res, 404, { error: 'Outlet not found' });
     console.log(`[admin] outlet ${id} ${result}`);
+    boardChanged();
     return json(res, 200, { result });
   }
   if (route === 'POST outlets' && parts[1]) {
@@ -448,6 +472,7 @@ async function handleAdmin(req, res, parts) {
     const name = cleanOutletName((await readBody(req)).name);
     if (!name) return json(res, 400, { error: 'Enter an outlet name' });
     if (!Number.isInteger(id) || !(await db().renameOutlet(id, name))) return json(res, 404, { error: 'Outlet not found' });
+    boardChanged();
     return json(res, 200, { ok: true });
   }
   json(res, 404, { error: 'Not found' });
@@ -457,6 +482,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 function serveStatic(req, res, pathname) {
   const rel = pathname === '/' ? 'index.html'
     : pathname === '/admin' || pathname === '/admin/' ? 'admin.html'
+    : pathname === '/leaderboard' || pathname === '/leaderboard/' ? 'leaderboard.html'
     : decodeURIComponent(pathname).replace(/^\/+/, '');
   const file = path.resolve(PUBLIC_DIR, rel);
   if (!file.startsWith(PUBLIC_DIR + path.sep)) return json(res, 403, { error: 'Forbidden' });
@@ -497,6 +523,44 @@ async function route(req, res) {
 
   if (req.method === 'GET' && parts[1] === 'outlets') {
     return json(res, 200, { outlets: await db().listOutlets() });
+  }
+
+  // GET /api/leaderboard?outlet=<id>|all[&since=<ISO time>][&until=<ISO time, not included>][&group=<group id>] → top groups by competitive average (lowest first)
+  // GET /api/leaderboard/stream → tells open leaderboard pages when to fetch again
+  if (req.method === 'GET' && parts[1] === 'leaderboard') {
+    if (parts[2] === 'stream') {
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive', 'X-Accel-Buffering': 'no',
+      });
+      res.write('retry: 2000\n\n');
+      boardViewers.add(res);
+      req.on('close', () => boardViewers.delete(res));
+      return;
+    }
+    const outlet = url.searchParams.get('outlet') || 'all';
+    // The page works out where its days start and end, because the server's clock may be in another time zone.
+    const time = (key) => {
+      const text = url.searchParams.get(key);
+      if (!text) return null;
+      const d = new Date(text);
+      return isNaN(d) ? undefined : d.toISOString().slice(0, 19).replace('T', ' '); // same format as the database
+    };
+    const since = time('since'), until = time('until');
+    if (since === undefined || until === undefined) return json(res, 400, { error: 'Invalid date' });
+    // Filter first, so the board shows a group's best score at that outlet and within those dates.
+    const all = await getBoard();
+    const groups = dbStore.bestPerTeam(all.filter((g) =>
+      (outlet === 'all' || String(g.outletId) === outlet) && (!since || g.playedAt >= since) && (!until || g.playedAt < until)));
+    const body = { total: groups.length, groups: groups.slice(0, BOARD_ROWS) };
+    // Where one group stands, even below the rows shown. null until its score is saved.
+    const asked = url.searchParams.get('group');
+    if (asked) {
+      const mine = all.find((g) => String(g.groupId) === asked);
+      const rank = mine ? groups.findIndex((g) => g.id === mine.id) + 1 : 0;
+      body.you = rank ? { rank, ...groups[rank - 1] } : null;
+    }
+    return json(res, 200, body);
   }
 
   if (parts[1] !== 'rooms') return json(res, 404, { error: 'Not found' });
@@ -618,6 +682,7 @@ if (require.main === module) {
       console.log(`\n  Nandos Game is running`);
       console.log(`  Database: ${dbStore.describe()}`);
       console.log(`  Admin:   http://localhost:${PORT}/admin`);
+      console.log(`  Live leaderboard: http://localhost:${PORT}/leaderboard`);
       console.log(`  Local:   http://localhost:${PORT}/?order=DEMO123`);
       console.log(`  Network: http://${lanAddress()}:${PORT}/?order=DEMO123  (phones on the same Wi-Fi)\n`);
     });

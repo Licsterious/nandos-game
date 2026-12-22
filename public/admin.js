@@ -168,6 +168,11 @@ function presetDates(range) {
   if (range === 'all') return ['', ''];
   const today = new Date();
   if (range === 'today') return [ymd(today), ymd(today)];
+  if (range === 'week') { // Monday to Sunday
+    const monday = new Date(today); monday.setDate(today.getDate() - (today.getDay() || 7) + 1);
+    const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
+    return [ymd(monday), ymd(sunday)];
+  }
   const start = new Date(today); start.setDate(today.getDate() - (Number(range) - 1));
   return [ymd(start), ymd(today)];
 }
