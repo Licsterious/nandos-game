@@ -27,7 +27,7 @@ const RULES_HTML = `<ol class="rules">
   <li><b>3 rounds.</b> Each round you can cook for up to <b>10 seconds</b>.</li>
   <li><b>Press and hold</b> to cook. You can start holding during the 3‑2‑1 countdown.</li>
   <li>Smoke hides the chicken, so <b>listen for the ding</b> 🔔. Let go <b>as fast as you can after the ding</b>. Let go before it and it's undercooked; too slow and it burns.</li>
-  <li>The ding comes at a <b>secret</b> time that changes every round. Everyone gets the same one.</li>
+  <li>The ding comes at a <b>secret</b> time that changes every round. Every player gets a randomised ding.</li>
   <li>Golf scoring, so <b>lowest wins</b>:
     <div class="legend">
       <span class="z z-raw">Raw +5</span>
@@ -416,7 +416,7 @@ $('#closeBtn').onclick = leaveGame;
 function renderHowto(st) {
   show('howto');
   $('#rewardRule').innerHTML = st.playing === 'competitive'
-    ? '<b>Competitive:</b> one shot only. Get <b>Perfect in all 3</b> rounds and you unlock a reward. 🎁'
+    ? '<b>Competitive:</b> one shot only.'
     : '<b>Casual:</b> just for fun, no rewards. Play as many times as you like.';
   const me = st.players.find((p) => p.id === st.you);
   const online = st.players.filter((p) => p.connected);

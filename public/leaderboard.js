@@ -105,6 +105,19 @@ function openBoard(outlet) {
   live.addEventListener('changed', refresh);
   live.onerror = () => { $('#boardNote').textContent = 'Reconnecting…'; };
 }
+// In the game, players can only switch between their own outlet and all outlets.
+let switched = false; // the next drawing shows a different board, so rows shouldn't slide
+function setSwitch() {
+  for (const b of $('#outletSwitch').children) b.setAttribute('aria-pressed', b.dataset.outlet === current);
+}
+$('#outletSwitch').onclick = (e) => {
+  const outlet = e.target.closest('button')?.dataset.outlet;
+  if (!outlet || outlet === current) return;
+  current = outlet;
+  switched = true;
+  setSwitch();
+  refresh();
+};
 async function refresh() {
   if (!current) return;
   const mine = ++request;
@@ -137,6 +150,7 @@ function rowHtml(g, i) {
 
 function render(groups) {
   const list = $('#boardList');
+  if (switched) { list.innerHTML = ''; $('.board-body').scrollTop = 0; switched = false; }
   const before = new Map([...list.children].map((li) => [li.dataset.id, li.offsetTop]));
   list.innerHTML = groups.map(rowHtml).join('');
   $('#boardEmpty').hidden = groups.length > 0;
@@ -173,4 +187,11 @@ function render(groups) {
     $('#boardBack').textContent = 'Back to results';
   }
   if (myGroup || want === 'all' || outlets.some((o) => String(o.id) === want)) openBoard(want);
+  if (myGroup) {
+    $('#boardOutlet').hidden = true; // the switch shows it instead
+    $('#switchMine').dataset.outlet = want;
+    $('#switchMine').textContent = $('#boardOutlet').textContent || 'Your outlet';
+    $('#outletSwitch').hidden = false;
+    setSwitch();
+  }
 })();

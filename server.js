@@ -111,7 +111,6 @@ function createRoom(orderId, groupId, outletId) {
     phaseStartedAt: Date.now(),
     phaseMs: 0,
     round: -1,
-    centers: [],      // secret Perfect_Center per round (ms) — only revealed after each round
     taps: new Map(),  // playerId -> tapMs|null for the current round
     players: new Map(),
     ranking: null,
@@ -126,6 +125,7 @@ function addPlayer(room, name, phone, playerId) {
     id: rid(4), token: rid(16), name, phone, playerId, ready: false,
     conns: new Set(), connected: false, lastSeen: Date.now(),
     results: [],
+    centers: [],      // this player's own secret Perfect_Center per round (ms), only revealed after each round
   };
   room.players.set(p.id, p);
   if (!room.hostId) room.hostId = p.id;
@@ -149,12 +149,15 @@ function setPhase(room, phase, ms, next) {
 
 function startGame(room) {
   room.playing = room.mode;
-  room.centers = Array.from({ length: CFG.rounds }, () =>
-    // random C between 4.00 and 8.50, 2dp → stored as integer ms (multiple of 10)
-    (CFG.centerMinMs / 10 + crypto.randomInt((CFG.centerMaxMs - CFG.centerMinMs) / 10 + 1)) * 10
-  );
   room.ranking = null;
-  for (const p of room.players.values()) { p.results = []; p.ready = false; }
+  for (const p of room.players.values()) {
+    p.results = []; p.ready = false;
+    // Every player gets their own random bell each round, so nobody can copy a neighbour's.
+    p.centers = Array.from({ length: CFG.rounds }, () =>
+      // random C between 4.00 and 8.50, 2dp → stored as integer ms (multiple of 10)
+      (CFG.centerMinMs / 10 + crypto.randomInt((CFG.centerMaxMs - CFG.centerMinMs) / 10 + 1)) * 10
+    );
+  }
   setPhase(room, 'howto', CFG.howtoMaxMs, () => startRound(room, 0));
 }
 
@@ -167,10 +170,9 @@ function startRound(room, i) {
 
 function endRound(room) {
   if (room.phase !== 'round') return;
-  const C = room.centers[room.round];
   for (const p of room.players.values()) {
     const tap = room.taps.has(p.id) ? room.taps.get(p.id) : null;
-    p.results[room.round] = scoreTap(tap, C);
+    p.results[room.round] = scoreTap(tap, p.centers[room.round]);
   }
   const last = room.round + 1 >= CFG.rounds;
   setPhase(room, 'reveal', CFG.revealMs, () => (last ? finish(room) : startRound(room, room.round + 1)));
@@ -226,7 +228,7 @@ function viewFor(room, viewer) {
     competitiveUsed: room.competitiveUsed,
     you: viewer.id,
     hostId: room.hostId,
-    centers: room.centers.slice(0, done).map((ms) => ms / 1000),
+    centers: viewer.centers.slice(0, done).map((ms) => ms / 1000),
     players: [...room.players.values()].map((p) => {
       const results = p.results.slice(0, done);
       return {
@@ -242,9 +244,9 @@ function viewFor(room, viewer) {
     // For the Hall of Flames button after a competitive game.
     hall: room.phase === 'podium' && room.playing === 'competitive' ? { outletId: room.outletId, groupId: room.groupId } : undefined,
   };
-  // The bell rings at the bullseye, so this round's target goes to phones when the round starts
+  // The bell rings at the bullseye, so this player's target goes to their phone when the round starts
   // (the client schedules the ding from its own hold timer). Later rounds stay secret.
-  if (room.phase === 'round') view.bellAt = room.centers[room.round] / 1000;
+  if (room.phase === 'round') view.bellAt = viewer.centers[room.round] / 1000;
   return view;
 }
 
