@@ -910,12 +910,12 @@ function renderPodium(st) {
   $('#hallBtn').hidden = !st.hall;
 }
 
-// ---------- Hall of Flames (after a competitive game) ----------
+// ---------- Hall of Flame (after a competitive game) ----------
 // The leaderboard page in a frame, so the live game connection isn't dropped while looking at it.
 function openHall() {
   const { outletId, groupId } = S.state.hall;
   const frame = document.createElement('iframe');
-  frame.title = 'Hall of Flames';
+  frame.title = 'Hall of Flame';
   frame.src = `/leaderboard?outlet=${outletId}&dates=week&group=${groupId}`;
   $('#hall').replaceChildren(frame);
   $('#hall').hidden = false;

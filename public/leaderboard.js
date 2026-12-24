@@ -125,9 +125,10 @@ async function refresh() {
     const { groups, you } = await api(`/api/leaderboard?outlet=${encodeURIComponent(current)}${dateQuery()}${myGroup ? '&group=' + encodeURIComponent(myGroup) : ''}`);
     if (mine !== request) return;
     $('#boardNote').textContent = '';
-    render(groups);
+    const shared = sharedNames(groups, you);
+    render(groups, shared);
     $('#yourRank').hidden = !you; // not there until the score is saved
-    if (you) $('#yourRank').innerHTML = `<span class="pos">${you.rank}</span><span class="who"><span class="gname"><span>${esc(you.name)}</span><i>#${you.id}</i></span></span><span class="pts">${fmt(you.score)}</span>`;
+    if (you) $('#yourRank').innerHTML = rowInner(you, you.rank, shared.has(nameKey(you)) ? '#' + you.id : '');
   } catch {
     if (mine === request) $('#boardNote').textContent = "Couldn't update the scores. Trying again soon…";
   }
@@ -135,27 +136,51 @@ async function refresh() {
 // Regular check-in: retries after an error, and is a normal visit in the eyes of a host that sleeps when idle.
 setInterval(refresh, 4 * 60e3);
 
-const FLAME = `<svg class="bar" viewBox="86 701 953 199" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">
-  <path d="M190 710L1000 709C982 722 984 742 996 760C1012 784 1029 806 1028 835C1026 872 995 899 945 899L115 899C122 897 127 893 127 886C127 862 87 850 87 817C87 802 92 791 96 786C99 797 107 805 118 807C106 765 128 711 190 710Z"/>
-  <path d="M1038 702C1037 724 1020 730 1002 743C998 722 1012 712 1038 702Z"/></svg>`;
+// Flame-shaped bar: metal fill with a thin light line just inside the edge.
+const BAR = 'M190 710L1000 709C982 722 984 742 996 760C1012 784 1029 806 1028 835C1026 872 995 899 945 899L115 899C122 897 127 893 127 886C127 862 87 850 87 817C87 802 92 791 96 786C99 797 107 805 118 807C106 765 128 711 190 710Z';
+const bar = (n) => `<svg class="bar" viewBox="86 701 953 199" preserveAspectRatio="none" aria-hidden="true">
+  <g clip-path="url(#bar-clip)" stroke-linejoin="round"><path d="${BAR}" fill="url(#metal-${n})"/>
+    <path d="${BAR}" fill="none" stroke="${['#fff39a', '#eef1f4', '#fdc3a0'][n - 1]}" stroke-width="27"/>
+    <path d="${BAR}" fill="none" stroke="url(#metal-${n})" stroke-width="20"/></g>
+  <path d="M1038 702C1037 724 1020 730 1002 743C998 722 1012 712 1038 702Z" fill="${['#ffcb4d', '#a8adb5', '#f27327'][n - 1]}"/></svg>`;
+const ROSETTE = `<svg class="rosette" viewBox="152 476 170 222" aria-hidden="true">
+    <path fill="#ffee63" d="M192 622L190 662L181 683L207 676L227 696L233 673L244 638ZM248 638L258 668L274 692L285 667L312 669L303 642L291 618Z"/>
+    <path fill="#ffcb12" d="M191 627Q219 640 233 673L244 635ZM250 638Q290 640 310 663L303 640L291 620Z"/>
+    <path fill="#ffec3c" d="M318.7 562.0L318.2 565.0L316.9 568.0L315.0 570.8L313.0 573.5L311.4 576.1L310.4 578.8L310.1 581.6L310.5 584.7L311.1 587.9L311.6 591.3L311.5 594.5L310.6 597.4L308.9 600.0L306.4 602.0L303.5 603.8L300.5 605.3L297.9 607.0L295.9 608.9L294.4 611.4L293.4 614.3L292.5 617.5L291.5 620.7L290.0 623.6L287.9 625.9L285.3 627.4L282.1 628.2L278.8 628.5L275.4 628.6L272.4 629.0L269.7 629.8L267.3 631.4L265.1 633.6L262.9 636.1L260.6 638.5L258.0 640.5L255.2 641.7L252.1 641.9L248.9 641.2L245.8 640.0L242.7 638.7L239.8 637.7L237.0 637.3L234.2 637.7L231.3 638.7L228.2 640.0L225.1 641.2L221.9 641.9L218.8 641.7L216.0 640.5L213.4 638.5L211.1 636.1L208.9 633.6L206.7 631.4L204.3 629.8L201.6 629.0L198.6 628.6L195.2 628.5L191.9 628.2L188.7 627.4L186.1 625.9L184.0 623.6L182.5 620.7L181.5 617.5L180.6 614.3L179.6 611.4L178.1 608.9L176.1 607.0L173.5 605.3L170.5 603.8L167.6 602.0L165.1 600.0L163.4 597.4L162.5 594.5L162.4 591.3L162.9 587.9L163.5 584.7L163.9 581.6L163.6 578.8L162.6 576.1L161.0 573.5L159.0 570.8L157.1 568.0L155.8 565.0L155.3 562.0L155.8 559.0L157.1 556.0L159.0 553.2L161.0 550.5L162.6 547.9L163.6 545.2L163.9 542.4L163.5 539.3L162.9 536.1L162.4 532.7L162.5 529.5L163.4 526.6L165.1 524.0L167.6 522.0L170.5 520.2L173.5 518.7L176.1 517.0L178.1 515.1L179.6 512.6L180.6 509.7L181.5 506.5L182.5 503.3L184.0 500.4L186.1 498.1L188.7 496.6L191.9 495.8L195.2 495.5L198.5 495.4L201.6 495.0L204.3 494.2L206.7 492.6L208.9 490.4L211.1 487.9L213.4 485.5L216.0 483.5L218.8 482.3L221.9 482.1L225.1 482.8L228.2 484.0L231.3 485.3L234.2 486.3L237.0 486.7L239.8 486.3L242.7 485.3L245.8 484.0L248.9 482.8L252.1 482.1L255.2 482.3L258.0 483.5L260.6 485.5L262.9 487.9L265.1 490.4L267.3 492.6L269.7 494.2L272.4 495.0L275.4 495.4L278.8 495.5L282.1 495.8L285.3 496.6L287.9 498.1L290.0 500.4L291.5 503.3L292.5 506.5L293.4 509.7L294.4 512.6L295.9 515.1L297.9 517.0L300.5 518.7L303.5 520.2L306.4 521.9L308.9 524.0L310.6 526.6L311.5 529.5L311.6 532.7L311.1 536.1L310.5 539.3L310.1 542.4L310.4 545.2L311.4 547.9L313.0 550.5L315.0 553.2L316.9 556.0L318.2 559.0L318.7 562.0Z"/>
+    <path fill="none" stroke="#fff9a8" stroke-width="5" stroke-linecap="round" d="M162 575Q158 562 166 550Q163 535 173 527Q176 511 190 508Q199 493 213 494Q222 484 231 485"/>
+    <path fill="none" stroke="#ffcb12" stroke-width="3" stroke-linecap="round" d="M174 576A63 63 0 0 1 259 505"/>
+    <path fill="none" stroke="#fff9a8" stroke-width="3" stroke-linecap="round" d="M299 555A63 63 0 0 1 214 624"/>
+    <text x="238" y="595" text-anchor="middle">#1</text></svg>`;
 
-function rowHtml(g, i) {
-  const n = i + 1;
-  const pos = `<span class="pos">${n}</span>`;
-  const name = `<span>${esc(g.name)}</span>`;
-  return n <= 3
-    ? `<li data-id="${g.id}" class="top top-${n}">${FLAME}${pos}<span class="who ${g.name.length > 13 ? 'long' : ''}"><span class="gname">${name}</span><span class="pts">#${g.id} · ${fmt(g.score)}</span></span></li>`
-    : `<li data-id="${g.id}" class="row ${n === 4 ? 'row-4' : 'row-5'}">${pos}<span class="who"><span class="gname">${name}<i>#${g.id}</i></span></span><span class="pts">${fmt(g.score)}</span></li>`;
+const pos = (n) => `<span class="pos ${n > 99 ? 'n3' : n > 9 ? 'n2' : ''}">#${n}</span>`;
+// The id is only shown to tell apart groups with the same name on this board.
+const nameKey = (g) => g.name.trim().replace(/\s+/g, ' ').toLowerCase();
+function sharedNames(groups, you) {
+  const ids = new Map();
+  for (const g of you ? [...groups, you] : groups) ids.set(nameKey(g), (ids.get(nameKey(g)) || new Set()).add(g.id));
+  return new Set([...ids].filter(([, set]) => set.size > 1).map(([name]) => name));
 }
+function rowHtml(g, i, shared) {
+  const n = i + 1;
+  const name = `<span>${esc(g.name)}</span>`;
+  const id = shared.has(nameKey(g)) ? `#${g.id}` : '';
+  return n <= 3
+    ? `<li data-id="${g.id}" class="top top-${n}">${bar(n)}${n === 1 ? ROSETTE : pos(n)}<span class="who ${g.name.length > 13 ? 'long' : ''}"><span class="gname">${name}</span><span class="pts">${id && id + ' · '}${fmt(g.score)}</span></span></li>`
+    : `<li data-id="${g.id}" class="row ${n < 6 ? 'row-' + n : 'row-6'}">${rowInner(g, n, id)}</li>`;
+}
+const rowInner = (g, n, id) => `${pos(n)}<span class="who"><span class="gname"><span>${esc(g.name)}</span>${id && `<i>${id}</i>`}</span></span><span class="pts">${fmt(g.score)}</span>`;
 
-function render(groups) {
+function render(groups, shared) {
   const list = $('#boardList');
+  const fresh = switched;
   if (switched) { list.innerHTML = ''; $('.board-body').scrollTop = 0; switched = false; }
   const before = new Map([...list.children].map((li) => [li.dataset.id, li.offsetTop]));
-  list.innerHTML = groups.map(rowHtml).join('');
+  list.innerHTML = groups.map((g, i) => rowHtml(g, i, shared)).join('');
   $('#boardEmpty').hidden = groups.length > 0;
   $('#spGreen').hidden = groups.length < 1;
   $('#spYellow').hidden = groups.length < 3;
+
+  if (fresh) return revealBoard();
 
   // Slide each group from its old place to its new one; new groups fade in.
   if (!before.size || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -167,6 +192,20 @@ function render(groups) {
       li.animate([{ zIndex, transform: `translateY(${from - li.offsetTop}px)` }, { zIndex, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.3,1.2,.5,1)' });
     }
   }
+}
+
+// After switching outlet: the new board fades in from top to bottom, ending with the group's own bar.
+function revealBoard() {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fadeIn = (el, step) => el.animate(
+    [{ opacity: 0, transform: still ? 'none' : 'translateY(-14px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 300, delay: step * 55, easing: 'ease-out', fill: 'backwards' });
+  const rows = [...$('#boardList').children];
+  rows.forEach((li, i) => fadeIn(li, Math.min(i, 9))); // rows further down are off screen
+  fadeIn($('#spGreen'), 0);
+  fadeIn($('#spYellow'), 2);
+  fadeIn($('#boardEmpty'), 0);
+  fadeIn($('#yourRank'), Math.min(rows.length, 9));
 }
 
 // ---------- start ----------

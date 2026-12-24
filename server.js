@@ -241,7 +241,7 @@ function viewFor(room, viewer) {
     }),
     ranking: room.ranking,
     groupAvg: room.phase === 'podium' ? room.groupAvg : undefined,
-    // For the Hall of Flames button after a competitive game.
+    // For the Hall of Flame button after a competitive game.
     hall: room.phase === 'podium' && room.playing === 'competitive' ? { outletId: room.outletId, groupId: room.groupId } : undefined,
   };
   // The bell rings at the bullseye, so this player's target goes to their phone when the round starts

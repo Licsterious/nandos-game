@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#d1182f">
-  <title>Hall of Flames · Flame-Griller Trials</title>
+  <title>Hall of Flame · Flame-Griller Trials</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -21,7 +21,7 @@
     <!-- 1. Choose an outlet and dates -->
     <section class="screen screen-red" data-screen="pick" hidden>
       <div class="screen-body">
-        <h1 class="tags pick-title"><span class="tag">Hall of Flames</span></h1>
+        <h1 class="tags pick-title"><span class="tag">Hall of Flame</span></h1>
         <form id="pickForm" class="stack">
           <label class="field">
             <span>Nando's outlet</span>
@@ -50,10 +50,23 @@
       </div>
     </section>
 
+    <!-- Gold, silver and bronze for the top three bars -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <linearGradient id="metal-1" gradientUnits="userSpaceOnUse" x1="315" y1="630" x2="809" y2="970"><stop offset="0" stop-color="#ffcb4d"/><stop offset=".5" stop-color="#fdf195"/><stop offset="1" stop-color="#ffcb4d"/></linearGradient>
+      <linearGradient id="metal-2" gradientUnits="userSpaceOnUse" x1="315" y1="630" x2="809" y2="970"><stop offset="0" stop-color="#a8adb5"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#a8adb5"/></linearGradient>
+      <linearGradient id="metal-3" gradientUnits="userSpaceOnUse" x1="315" y1="630" x2="809" y2="970"><stop offset="0" stop-color="#f27327"/><stop offset=".5" stop-color="#fcc3a6"/><stop offset="1" stop-color="#f27327"/></linearGradient>
+      <clipPath id="bar-clip"><path d="M190 710L1000 709C982 722 984 742 996 760C1012 784 1029 806 1028 835C1026 872 995 899 945 899L115 899C122 897 127 893 127 886C127 862 87 850 87 817C87 802 92 791 96 786C99 797 107 805 118 807C106 765 128 711 190 710Z"/></clipPath>
+    </defs></svg>
+
     <!-- 2. Live leaderboard -->
     <section class="screen" data-screen="board" hidden>
       <div class="screen-body board-body">
-        <h1 class="tags"><span class="tag board-title">Hall of Flames</span></h1>
+        <h1 class="board-title" aria-label="Hall of Flame">
+          <svg viewBox="45 115 1032 340" aria-hidden="true">
+            <path d="M929 121L951 122L968 126L985 134L995 141L1011 158L1019 171L1026 187L1031 213L1030 231L1042 221L1047 211L1050 198L1059 208L1066 222L1070 234L1072 245L1072 266L1067 283L1049 314L1037 329L1035 341L1031 353L1025 362L1018 369L1006 376L996 379L202 420L194 421L183 430L168 438L156 443L140 447L114 449L125 437L126 431L124 425L117 417L100 405L82 389L72 373L68 360L66 347L66 336L68 323L72 314L83 328L92 334L88 251L90 235L99 218L109 209L118 204L129 201L938 159L940 155L937 144L933 136L926 128L918 123ZM50 152L62 161L72 166L81 175L87 190L86 210L82 201L75 192L65 185L58 177L53 167Z"/>
+            <text x="565" y="342" text-anchor="middle" textLength="836" lengthAdjust="spacingAndGlyphs" transform="rotate(-2.8 565 300)">Hall of Flame</text>
+          </svg>
+        </h1>
         <div class="outlet-switch" id="outletSwitch" role="group" aria-label="Outlet" hidden>
           <button type="button" id="switchMine"></button><button type="button" id="switchAll" data-outlet="all">All outlets</button>
         </div>
