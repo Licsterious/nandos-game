@@ -263,7 +263,7 @@ function broadcast(room) {
 // ---------- live leaderboard ----------
 // The ranking is kept in memory and only re-read from the database after something changes,
 // so the number of people watching makes no difference to database usage.
-const BOARD_ROWS = 50;
+const BOARD_ROWS = 10;
 const boardViewers = new Set(); // open leaderboard pages
 let board = null;               // Promise of the full ranking, or null when it needs re-reading
 function getBoard() {

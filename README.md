@@ -101,7 +101,7 @@ npm run add-outlet -- "Outlet name"
 
 `/admin`: players and groups (rename), outlets (add, rename, delete) and a leaderboard of competitive games (filter by outlet and dates).
 
-`/leaderboard`: public live ranking of groups by competitive average (lowest wins), for one outlet or all, and for all time, today, this week (Monday to Sunday), the last 7 or 30 days, or a chosen date range. A group that comes back with a new order (same host phone number and group name) is shown once, with its best score. After a competitive game, the results screen has a "Hall of Flame" button that opens it for the group's outlet and this week, with the group's own place at the bottom and a switch to all outlets. Updates by itself when a group finishes a competitive game.
+`/leaderboard`: public live ranking of the top 10 groups by competitive average (lowest wins), for one outlet or all, and for all time, today, this week (Monday to Sunday), the last 7 or 30 days, or a chosen date range. A group that comes back with a new order (same host phone number and group name) is shown once, with its best score. After a competitive game, the results screen has a "Hall of Flame" button that opens it for the group's outlet and this week, with the group's own place at the bottom and a switch to all outlets. Updates by itself when a group finishes a competitive game.
 
 Change the default login with `ADMIN_USER` / `ADMIN_PASS`. Logins last 12 hours and end when the server restarts. After 10 wrong attempts from one address, logins are blocked for 15 minutes.
 
