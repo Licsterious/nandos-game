@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="64.48 24.07 1080 1922.07"><linearGradient id="linear-gradient" x1="249.45" y1="153.48" x2="1012.05" y2="1939.81" gradientUnits="userSpaceOnUse">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="58.42 24.07 1080 1922.07"><linearGradient id="linear-gradient" x1="249.45" y1="153.48" x2="1012.05" y2="1939.81" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#590317"/>
       <stop offset=".06" stop-color="#73071c"/>
       <stop offset=".17" stop-color="#9b0e24"/>
@@ -8,4 +8,4 @@
       <stop offset=".52" stop-color="#be142b"/>
       <stop offset=".72" stop-color="#8e0c21"/>
       <stop offset="1" stop-color="#450013"/>
-    </linearGradient><rect fill="url(#linear-gradient)" x="64.48" y="24.07" width="1080" height="1922.07"/></svg>
+    </linearGradient><rect fill="url(#linear-gradient)" x="50" y="24.07" width="1100" height="1922.07"/></svg>

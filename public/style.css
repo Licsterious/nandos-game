@@ -388,31 +388,33 @@ body[data-screen="reveal"] .deco, body[data-screen="grill"] .deco { display: non
 /* ---------- start page artwork ---------- */
 .art { position: absolute; display: block; pointer-events: none; }
 .screen-start { background: url('assets/start/bg.svg') center / cover no-repeat; }
-.start-pattern-top { top: 0; left: calc(-64 * var(--u)); width: calc(100% + 152 * var(--u)); }
+.start-pattern-top { top: 0; left: calc(-58.4 * var(--u)); width: calc(100% + 152 * var(--u)); }
 .start-pattern-bottom { bottom: 0; left: 0; width: calc(100% + 152 * var(--u)); }
-.start-flame-top { top: 0; left: 0; width: calc(566 * var(--u)); }
+.start-flame-top { top: 0; left: 0; z-index: 2; width: calc(572 * var(--u)); } /* its tip lies over the title */
 .start-flame-bottom { bottom: 0; right: 0; width: calc(618.42 * var(--u)); }
-/* The title and buttons sit in one block with the design's 1080 x 1922 proportions, in the middle of the screen */
+/* Sizes and positions below are read off the start screen design (1080 x 1920). The title and buttons sit in one block with
+   those proportions in the middle of the screen; the flames stay in the corners and the characters at the sides. */
 .start-stage {
-  position: absolute; left: 50%; top: 50%; z-index: 1; width: calc(1080 * var(--u)); height: calc(1922 * var(--u));
+  position: absolute; left: 50%; top: 50%; z-index: 1; width: calc(1080 * var(--u)); height: calc(1920 * var(--u));
   transform: translate(-50%, -50%); pointer-events: none;
 }
-.start-title { position: absolute; left: 0; top: calc(416 * var(--u)); width: 100%; margin: 0; line-height: 0; }
+.start-title { position: absolute; left: 0; top: calc(415.9 * var(--u)); width: 100%; margin: 0; line-height: 0; }
 .start-title img { width: 100%; }
 .art-btn {
-  position: absolute; left: 50%; width: calc(416 * var(--u)); translate: -50% 0; padding: 0; border: 0; background: none; line-height: 0;
+  position: absolute; left: calc(333.1 * var(--u)); width: calc(415.9 * var(--u)); padding: 0; border: 0; background: none; line-height: 0;
   cursor: pointer; pointer-events: auto; transition: transform .08s ease;
 }
 .art-btn img { display: block; width: 100%; pointer-events: none; }
 .art-btn::after { content: ''; position: absolute; inset: calc(-12 * var(--u)) 0; } /* easier to tap than it looks */
 .art-btn:active { transform: scale(.96); }
 .art-btn:focus-visible { outline: .1875rem solid var(--cream); outline-offset: .1875rem; border-radius: 1rem; }
-.start-go { top: calc(1090 * var(--u)); width: calc(575.36 * var(--u)); margin-left: calc(22 * var(--u)); } /* its shadow is on the right */
-.start-join { top: calc(1392 * var(--u)); }
-.start-howto { top: calc(1490 * var(--u)); }
-.start-board { top: calc(1588 * var(--u)); }
-.start-sprite-1 { top: calc(165 * var(--u)); right: calc(10 * var(--u)); width: calc(300 * var(--u)); }
-.start-sprite-2 { bottom: calc(130 * var(--u)); left: calc(-20 * var(--u)); width: calc(320 * var(--u)); }
+.start-go { left: calc(272.6 * var(--u)); top: calc(1070.4 * var(--u)); width: calc(575.36 * var(--u)); }
+.start-join { top: calc(1360.3 * var(--u)); }
+.start-howto { top: calc(1458.7 * var(--u)); }
+.start-board { top: calc(1557.1 * var(--u)); }
+/* left/right and top place the middle of the character; each runs off its side of the screen */
+.start-sprite-1 { width: calc(548 * var(--u)); right: calc(-170 * var(--u)); top: calc(50% - 841 * var(--u)); rotate: -14deg; }
+.start-sprite-2 { width: calc(720 * var(--u)); left: calc(-199 * var(--u)); top: calc(50% + 293 * var(--u)); rotate: -9.5deg; }
 
 /* Tablets and computers: the game keeps its phone shape and fills the height */
 @media (min-width: 600px) { .app { max-width: 24.375rem; } }
