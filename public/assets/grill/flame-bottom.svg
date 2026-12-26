@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640.37 611.66">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: url(#linear-gradient-2);
+      }
+
+      .cls-2 {
+        filter: url(#drop-shadow-1);
+      }
+
+      .cls-3 {
+        fill: url(#linear-gradient);
+      }
+    </style>
+    <filter id="drop-shadow-1" x="-.64" y="-.35" width="710" height="681" filterUnits="userSpaceOnUse">
+      <feOffset dx="34.02" dy="34.02"/>
+      <feGaussianBlur result="blur" stdDeviation="11.34"/>
+      <feFlood flood-color="#440808" flood-opacity=".78"/>
+      <feComposite in2="blur" operator="in"/>
+      <feComposite in="SourceGraphic"/>
+    </filter>
+    <linearGradient id="linear-gradient" x1="97.74" y1="-516" x2="-291.91" y2="-1024.97" gradientTransform="translate(364.87 -266.85) rotate(-180)" gradientUnits="userSpaceOnUse">
+      <stop offset=".26" stop-color="#ffcc4e"/>
+      <stop offset=".32" stop-color="#f9b54a"/>
+      <stop offset=".49" stop-color="#e8723e"/>
+      <stop offset=".63" stop-color="#db4136"/>
+      <stop offset=".74" stop-color="#d32330"/>
+      <stop offset=".8" stop-color="#d1182f"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-2" x1="-29.44" y1="-473.11" x2="-169.37" y2="-680.12" gradientTransform="translate(364.87 -266.85) rotate(-180)" gradientUnits="userSpaceOnUse">
+      <stop offset=".02" stop-color="#ffcc4e"/>
+      <stop offset=".13" stop-color="#fdc64c"/>
+      <stop offset=".29" stop-color="#f9b54a"/>
+      <stop offset=".46" stop-color="#f19945"/>
+      <stop offset=".65" stop-color="#e8723e"/>
+      <stop offset=".85" stop-color="#db4036"/>
+      <stop offset="1" stop-color="#d1182f"/>
+    </linearGradient>
+  </defs>
+  <g id="cooking_in_progress" data-name="cooking in progress">
+    <g class="cls-2">
+      <path class="cls-3" d="M640.37,25.23l-105.24,116.14c1.58,10.87,2.09,21.64,1.65,32.06-.89,36.4-9.46,66.32-20.94,83.34l1.53,1.29c28.76-8.95,47.69-36.63,51.64-44.38,1.39-1.44,2.11-1.47,2.19-.11,4.8,7.31,14.31,33.59,10,74.28-9.77,73.88-50.51,90.97-93.2,125.3-39.32,29.38-14.6,52.85.52,61.71,3,1.22,1.69,4.03-1.23,4.18-103.45-1.21-176.77-51.42-196.63-122.85L0,611.66h640.37s0-586.43,0-586.43Z"/>
+      <path class="cls-1" d="M394.72,0s-1.38,1.44.15,2.73c35.58,34.61,10.38,94.15-3.21,112.66-26.61,34.23-49.38,58.68-68.31,86.36-36.37,55.3-45.27,109.14-32.67,154.45l244.46-214.84c-8.61-59.42-49.04-121.5-140.42-141.36Z"/>
+    </g>
+  </g>
+</svg>

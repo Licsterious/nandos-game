@@ -74,8 +74,9 @@ body[data-screen="board"] .deco { display: none; }
 .row-6 .pos.n3 { font-size: .6875rem; }
 .row-6 .pts { font-size: .9375rem; }
 
-.board-green { width: 7.25rem; top: -2.5rem; right: 0; }
-.board-yellow { width: 6.25rem; top: 8rem; left: -1%; }
+.board-green { width: calc(548 * var(--u)); top: calc(-290 * var(--u)); right: calc(50% - 710 * var(--u)); rotate: -14deg; }
+.board-yellow { width: calc(500 * var(--u)); top: calc(160 * var(--u)); left: calc(50% - 755 * var(--u)); }
+.in-game .board-green { top: calc(-240 * var(--u)); } /* clear of the outlet switch */
 .board-empty { margin: 2.5rem 0; font-family: var(--hand); font-size: 2rem; line-height: 1.25; text-align: center; transform: rotate(-2deg); }
 
 /* Hidden until the next tap; can't be pressed by accident while hidden */

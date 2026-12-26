@@ -40,7 +40,7 @@
     <section class="screen screen-red" data-screen="order" hidden>
       <span class="sprite sprite-green login-sprite" aria-hidden="true"></span>
       <div class="screen-body">
-        <h1 class="tags"><span class="tag">Login</span></h1>
+        <h1 class="art-title login-title"><img src="assets/login/title.svg" alt="Login"></h1>
         <p class="order-id">Order <span id="orderIdLabel">#—</span></p>
         <form id="hostForm" class="stack">
           <label class="field">
@@ -61,19 +61,19 @@
             <span>Group name</span>
             <input id="hostGroup" maxlength="24" required>
           </label>
-          <button class="btn btn-cream btn-lg" type="submit">Create lobby</button>
+          <button class="btn btn-art create-btn" type="submit"><img src="assets/login/create-button.svg" alt="Create lobby"></button>
         </form>
         <p class="err" id="hostErr" role="alert"></p>
       </div>
       <div class="bottom-bar">
         <button id="orderBack" class="btn btn-small" type="button">Back</button>
-        <button class="btn btn-small" type="button" data-howto>How to play?</button>
+        <button class="btn btn-art pill-art" type="button" data-howto><img src="assets/login/howto-button.svg" alt="How to play?"></button>
       </div>
     </section>
 
     <!-- Join from QR, or by typing the lobby code -->
     <section class="screen screen-red" data-screen="join" hidden>
-      <span class="sprite sprite-yellow login-sprite" aria-hidden="true"></span>
+      <span class="sprite sprite-yellow join-sprite" aria-hidden="true"></span>
       <div class="screen-body">
         <p class="lobby-name"><span id="joinGroupLabel">Group</span>'s lobby</p>
         <h1 class="tags"><span class="tag">Join lobby</span></h1>
@@ -97,7 +97,7 @@
       </div>
       <div class="bottom-bar">
         <button id="joinBack" class="btn btn-small" type="button" hidden>Back</button>
-        <button class="btn btn-small" type="button" data-howto>How to play?</button>
+        <button class="btn btn-art pill-art" type="button" data-howto><img src="assets/login/howto-button.svg" alt="How to play?"></button>
       </div>
     </section>
 
@@ -110,11 +110,11 @@
         <ul id="lobbyPlayers" class="players"></ul>
         <p class="count"><span id="playerCount">0</span> in the group</p>
         <div class="modes" id="modePicker">
-          <button type="button" class="btn btn-mode btn-green" data-mode="casual">Casual mode</button>
-          <button type="button" class="btn btn-mode btn-yellow" data-mode="competitive">Leaderboard mode</button>
+          <button type="button" class="btn btn-art casual-btn" data-mode="casual"><img src="assets/lobby/casual-button.svg" alt="Casual mode"></button>
+          <button type="button" class="btn btn-art board-btn" data-mode="competitive"><img src="assets/lobby/leaderboard-button.svg" alt="Leaderboard mode"></button>
           <p id="compDesc" class="mode-note"></p>
         </div>
-        <p id="lobbyWait" class="waiting" hidden>Waiting for host<br>to start the game…</p>
+        <p id="lobbyWait" class="waiting" hidden><img src="assets/lobby/waiting.svg" alt="Waiting for host to start the game…"></p>
       </div>
       <div class="screen-body qr-view" id="qrView" hidden>
         <p class="lobby-name">QR code</p>
@@ -127,7 +127,7 @@
       </div>
       <div class="bottom-bar">
         <button id="qrBack" class="btn btn-small" type="button" hidden>Return to lobby</button>
-        <button id="leaveBtn" class="btn btn-small" type="button">Exit lobby</button>
+        <button id="leaveBtn" class="btn btn-art pill-art" type="button"><img src="assets/lobby/exit-button.svg" alt="Exit lobby"></button>
       </div>
     </section>
 
@@ -145,8 +145,8 @@
 
     <!-- 4 + 5. Countdown & grilling -->
     <section class="screen screen-red screen-grill" data-screen="grill" hidden>
-      <div class="corner corner-tl yellow"></div>
-      <div class="corner corner-br yellow"></div>
+      <img class="art grill-flame-top" src="assets/grill/flame-top.svg" alt="">
+      <img class="art grill-flame-bottom" src="assets/grill/flame-bottom.svg" alt="">
       <div class="grill-top">
         <span class="chip" id="roundLabel">Round 1/3</span>
         <span class="chip" id="tapCount">0/0 off the grill</span>
@@ -160,7 +160,7 @@
           <img src="assets/smoke/smoke-1.svg" class="puff puff-5" alt="">
         </div>
         <div class="grill-title">
-          <p class="tags"><span class="tag">Grilling</span><span class="tag">in progress…</span></p>
+          <p class="art-title"><img src="assets/grill/title.svg" alt="Grilling in progress…"></p>
           <p class="sub dark">pay close attention to the sound!</p>
         </div>
         <div class="sizzle" id="sizzle"></div>
@@ -211,7 +211,7 @@
         <button id="againBtn" class="btn btn-mode btn-yellow" hidden>Play again</button>
         <button id="hallBtn" class="btn btn-mode btn-hall" type="button" hidden>Hall of Flames</button>
       </div>
-      <div class="bottom-bar"><button class="btn btn-small" type="button" id="closeBtn">Close lobby</button></div>
+      <div class="bottom-bar"><button class="btn btn-art pill-art" type="button" id="closeBtn"><img src="assets/lobby/close-button.svg" alt="Close lobby"></button></div>
     </section>
 
     <section class="screen screen-red" data-screen="error" hidden>

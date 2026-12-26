@@ -383,7 +383,11 @@ function renderLobby(st) {
     : online < need
       ? `Leaderboard mode needs ${need}+ players. Casual works solo.`
       : 'Leaderboard mode: one shot per group, scores are saved.';
-  $('#leaveBtn').textContent = isHost ? 'Close lobby' : 'Exit lobby';
+  const leave = $('#leaveBtn img'), label = isHost ? 'Close lobby' : 'Exit lobby';
+  if (leave.alt !== label) {
+    leave.alt = label;
+    leave.src = `assets/lobby/${isHost ? 'close' : 'exit'}-button.svg`;
+  }
 }
 function setQrView(on) {
   $('#lobbyMain').hidden = on;
@@ -824,9 +828,7 @@ const POPUP = {
     <p>you took it off the grill before the ding. Wait for the bell!</p>
     <div class="tags"><span class="tag">Don't be in</span><span class="tag">such a hurry!</span></div>` },
   perfect: { sprites: [['yellow', 's-left2'], ['green', 's-right']], html: `
-    <ul class="checks"><li>Crispy Skin</li><li>Juicy and Tender</li><li>Even Grill Marks</li><li>Golden-Brown Perfection</li></ul>
-    <p>Congrats, you've earned yourself the title of</p>
-    <span class="ribbon">Flame-Grill Master!</span>` },
+    <img class="box-art" src="assets/result/textbox-perfect.svg" alt="Congrats! You nailed it! You've earned the title of Flame-Grill Master! Crispy Skin, Juicy and Tender, Golden-Brown Perfection.">` },
   over: { sprites: [['red', 's-left2']], html: `
     <h2>Oh dear…</h2>
     <p>seems like you left it grilling for longer than you should have.</p>
@@ -871,7 +873,7 @@ function renderReveal(st, prev) {
     const scoreLine = !mineR ? ''
       : `<p class="score">${stage === 'perfect' ? 'Spot on' : `<b>+${fmt(mineR.score)}</b>`} · total <b>${fmt(me.total)}</b> · ding was at <b>${fmt(C)}</b></p>`;
     $('#popup').className = `popup popup-${stage}`;
-    $('#popup').innerHTML = sprites + pop.html + scoreLine;
+    $('#popup').innerHTML = `<div class="box">${sprites}${pop.html}</div>${scoreLine}`;
     if (stage === 'perfect') buzz([40, 60, 40, 60, 120]);
   }
 
