@@ -21,16 +21,18 @@
 
     <!-- 1a. Start page -->
     <section class="screen screen-red screen-start" data-screen="start" hidden>
-      <div class="corner corner-tl"></div>
-      <div class="corner corner-br"></div>
-      <span class="sprite sprite-green start-sprite-1" aria-hidden="true"></span>
-      <span class="sprite sprite-yellow start-sprite-2" aria-hidden="true"></span>
-      <div class="screen-body center-body">
-        <h1 class="tags"><span class="tag tag-xl">Flame-Griller</span><span class="tag tag-xl">Trials</span></h1>
-        <p class="sub">Can you become the next grill-master?</p>
-        <button id="startGo" class="btn btn-cream btn-xl" type="button">Start</button>
-        <button id="startJoin" class="btn btn-chip" type="button">Join with a code</button>
-        <button class="btn btn-small" type="button" data-howto>How to play?</button>
+      <img class="art start-pattern-top" src="assets/start/pattern-top.svg" alt="">
+      <img class="art start-pattern-bottom" src="assets/start/pattern-bottom.svg" alt="">
+      <img class="art start-flame-top" src="assets/start/flame-top.svg" alt="">
+      <img class="art start-flame-bottom" src="assets/start/flame-bottom.svg" alt="">
+      <div class="start-stage">
+        <span class="sprite sprite-green start-sprite-1" aria-hidden="true"></span>
+        <span class="sprite sprite-yellow start-sprite-2" aria-hidden="true"></span>
+        <h1 class="start-title"><img src="assets/start/title.svg" alt="Flame-Griller Trials. Can you become the next grill-master?"></h1>
+        <button id="startGo" class="art-btn start-go" type="button"><img src="assets/start/start-button.svg" alt="Start"></button>
+        <button id="startJoin" class="art-btn start-join" type="button"><img src="assets/start/join-button.svg" alt="Join with a code"></button>
+        <button class="art-btn start-howto" type="button" data-howto><img src="assets/start/howto-button.svg" alt="How to play?"></button>
+        <button id="startBoard" class="art-btn start-board" type="button"><img src="assets/start/leaderboard-button.svg" alt="View leaderboard"></button>
       </div>
     </section>
 
@@ -207,7 +209,7 @@
           <b id="groupAvgVal">0.00</b>
         </div>
         <button id="againBtn" class="btn btn-mode btn-yellow" hidden>Play again</button>
-        <button id="hallBtn" class="btn btn-mode btn-hall" type="button" hidden>Hall of Flame</button>
+        <button id="hallBtn" class="btn btn-mode btn-hall" type="button" hidden>Hall of Flames</button>
       </div>
       <div class="bottom-bar"><button class="btn btn-small" type="button" id="closeBtn">Close lobby</button></div>
     </section>

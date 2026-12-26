@@ -151,6 +151,10 @@ async function boot() {
   $('#startGo').onclick = () => show('order');
   $('#orderBack').onclick = () => show('start');
   $('#startJoin').onclick = () => bootJoin(null);
+  $('#startBoard').onclick = () => {
+    sessionStorage.setItem('cdc:back', location.pathname + location.search); // so the leaderboard can offer a way back
+    location.href = '/leaderboard';
+  };
   loadOutlets();
   $('#hostForm').onsubmit = async (e) => {
     e.preventDefault();
@@ -801,8 +805,8 @@ function spark() {
   const b = document.createElement('b');
   b.style.left = 25 + Math.random() * 50 + '%';
   b.style.top = 40 + Math.random() * 25 + '%';
-  b.style.setProperty('--dx', (Math.random() - 0.5) * 80 + 'px');
-  b.style.setProperty('--dy', -20 - Math.random() * 60 + 'px');
+  b.style.setProperty('--dx', (Math.random() - 0.5) * 5 + 'rem');
+  b.style.setProperty('--dy', -1.25 - Math.random() * 3.75 + 'rem');
   host.appendChild(b);
   setTimeout(() => b.remove(), 700);
 }
@@ -910,12 +914,12 @@ function renderPodium(st) {
   $('#hallBtn').hidden = !st.hall;
 }
 
-// ---------- Hall of Flame (after a competitive game) ----------
+// ---------- Hall of Flames (after a competitive game) ----------
 // The leaderboard page in a frame, so the live game connection isn't dropped while looking at it.
 function openHall() {
   const { outletId, groupId } = S.state.hall;
   const frame = document.createElement('iframe');
-  frame.title = 'Hall of Flame';
+  frame.title = 'Hall of Flames';
   frame.src = `/leaderboard?outlet=${outletId}&dates=week&group=${groupId}`;
   $('#hall').replaceChildren(frame);
   $('#hall').hidden = false;

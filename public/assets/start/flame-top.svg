@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 566 544">
+  <defs>
+    <style>
+      .cls-1 {
+        filter: url(#drop-shadow-1);
+      }
+
+      .cls-2 {
+        fill: #c1da7a;
+      }
+    </style>
+    <filter id="drop-shadow-1" x="-.06" y="-.29" width="565" height="543" filterUnits="userSpaceOnUse">
+      <feOffset dx="34.02" dy="34.02"/>
+      <feGaussianBlur result="blur" stdDeviation="11.34"/>
+      <feFlood flood-color="#440808" flood-opacity=".78"/>
+      <feComposite in2="blur" operator="in"/>
+      <feComposite in="SourceGraphic"/>
+    </filter>
+  </defs>
+  <g id="Layer_1-2" data-name="Layer 1">
+    <g class="cls-1">
+      <path class="cls-2" d="M0,455.07l81.67-90.13c-1.22-8.43-1.62-16.8-1.28-24.88.69-28.25,7.34-51.46,16.25-64.68l-1.19-1c-22.32,6.95-37.01,28.43-40.08,34.44-1.08,1.12-1.64,1.14-1.7.08-3.72-5.67-11.11-26.07-7.76-57.64,7.58-57.33,39.19-70.59,72.32-97.24,30.51-22.8,11.33-41.01-.4-47.89-2.33-.95-1.31-3.13.95-3.24,80.27.94,137.17,39.9,152.59,95.33L496.93,0H0v455.07Z"/>
+      <path class="cls-2" d="M190.63,474.65s1.07-1.12-.12-2.12c-27.61-26.85-8.05-73.06,2.49-87.42,20.65-26.56,38.32-45.53,53.01-67.01,28.22-42.91,35.13-84.7,25.35-119.86l-189.7,166.72c6.68,46.11,38.05,94.29,108.97,109.7Z"/>
+    </g>
+  </g>
+</svg>
