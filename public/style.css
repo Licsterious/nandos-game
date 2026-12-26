@@ -85,6 +85,11 @@ body[data-screen="reveal"] .deco, body[data-screen="grill"] .deco { display: non
   position: relative; z-index: 1; flex: 1; overflow-y: auto;
   display: flex; flex-direction: column; align-items: center; gap: .875rem;
   padding: max(5.25rem, calc(env(safe-area-inset-top) + 4.375rem)) max(1.75rem, calc(50% - 10.4375rem)) 6rem;
+  scrollbar-width: none;
+}
+
+.screen-body::-webkit-scrollbar {
+  display: none;
 }
 .screen-body[hidden] { display: none; }
 .center-body { justify-content: center; }
